@@ -6,9 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  simulator:
-    runs-on: macos-15
-    timeout-minutes: 18
+  story:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Check all 1024 possible journeys
@@ -39,6 +39,11 @@ jobs:
           SWIFT
           swiftc Game/Story.swift Game/Endings.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
       - name: Build native game
         run: |
           xcodebuild -project Doctor.xcodeproj -scheme Doctor -configuration Debug \
