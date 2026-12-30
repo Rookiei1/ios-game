@@ -78,11 +78,11 @@ function sky() {
   }
 }
 
-function robot(x,y,scale,dir,accent,step=0,flash=false) {
+function robot(x,y,scale,dir,accent,step=0,flash=false,divine=false) {
   ctx.save()
   ctx.translate(Math.round(x),Math.round(y))
   ctx.scale(scale*dir,scale)
-  const metal = flash ? '#fff' : '#9bb7dc'
+  const metal = divine ? '#ffb235' : flash ? '#fff' : '#9bb7dc'
   const light = flash ? '#fff' : '#e5f6ff'
   const dark = '#35456a'
   const gun = '#1a2446'
@@ -224,6 +224,66 @@ function cover() {
     const x = 215+Math.random()*265
     box(x,Math.random()*270,Math.random()*4+1,1,i%2?'#ff8841':'#ffd363')
   }
+}
+
+function wings(x,y,t) {
+  ctx.save()
+  ctx.translate(x,y-24)
+  glow(0,0,84,'#ffbe4399')
+  for (const side of [-1,1]) {
+    ctx.save()
+    ctx.scale(side,1)
+    ctx.rotate(Math.sin(t*7)*.08)
+    for (let i=0;i<5;i++) {
+      const tip = 62-i*6
+      const height = -43+i*13
+      poly('#ffb020',4,6,22,-12,tip,height,tip-13,height+17,12,13)
+      poly('#fffaca',5,6,22,-10,tip,height,tip-22,height+18,12,9)
+    }
+    ctx.restore()
+  }
+  ctx.beginPath()
+  ctx.ellipse(0,-24,14,4,0,0,Math.PI*2)
+  ctx.lineWidth = 2
+  ctx.strokeStyle = '#ffeb88'
+  ctx.stroke()
+  ctx.restore()
+}
+
+function finaleScene(t) {
+  const dawn = Math.min(1,t/4)
+  const sky = ctx.createLinearGradient(0,0,0,295)
+  sky.addColorStop(0,'#0e1536')
+  sky.addColorStop(.5,'#6d5196')
+  sky.addColorStop(1,'#ff9962')
+  box(0,0,640,360,sky)
+  const sunY = 272-42*dawn
+  glow(320,sunY,180,'#ff9844dd')
+  circle(320,sunY,39,'#fff4c1')
+  for (let i=0;i<40;i++) {
+    const x = i*17
+    const h = 36+Math.sin(i*77)*20+Math.abs(x-320)*.38
+    box(x,285-h,16,h,'#252344')
+    box(x+5,268-h,1,18,'#252344')
+    for (let j=0;j<6;j++) {
+      if (t>j*.55) box(x+4,291-h+j*6,7,1,'#ffb552')
+    }
+  }
+  // A distant signal appears above the skyline.
+  if (t>2) {
+    const x = 430+(t-2)*13
+    const y = 110-(t-2)*5
+    glow(x,y,10,'#73ffffb3')
+    box(x,y,3,1,'white')
+  }
+  box(0,276,640,84,ink)
+  const scale = 2.1-dawn*.92
+  robot(320-39*scale,282,scale*.8,1,yellow)
+  robot(320+39*scale,282,scale*.8,-1,'#ff9956')
+  robot(320,287,scale,1,cyan)
+  const border = Math.min(56,Math.max(0,(t-1)*24))
+  box(0,0,640,border,'#02030a')
+  box(0,360-border,640,border,'#02030a')
 }
 
 function arena() {

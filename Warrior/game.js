@@ -3,7 +3,9 @@
 const ui = id => document.getElementById(id)
 const touch = navigator.maxTouchPoints > 0
 const keys = new Set()
-const waves = [12, 18, 10]
+const waves = [16, 28, 22]
+const powerNeeded = 6
+const powerDuration = 5
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y)
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v))
 const background = document.createElement('canvas')
@@ -12,6 +14,7 @@ let game
 let stick
 let lastFrame = 0
 let audio
+let endingTime = 0
 
 function tone(frequency,duration,volume) {
   if (!audio) return
@@ -34,12 +37,17 @@ function resetInput() {
   ui('stick').hidden = true
 }
 
+function hideCombat() {
+  for (const id of ['hud','pulse','ascend','combo','status']) ui(id).hidden = true
+}
+
 function showTitle() {
   mode = 'title'
   resetInput()
-  ui('overlay').hidden = ui('hud').hidden = ui('pulse').hidden = ui('status').hidden = true
+  hideCombat()
+  ui('overlay').hidden = ui('finale').hidden = true
   ui('menu').hidden = false
-  ui('hint').textContent = touch ? 'Drag to move · Auto-fire · Tap Pulse' : 'WASD or arrows to move · Space for Pulse'
+  ui('hint').textContent = touch ? 'Drag to move · Tap Pulse or Ascend' : 'WASD to move · Space for Pulse · E to Ascend'
   canvas.width = 480
   canvas.height = 270
   cover()
@@ -58,10 +66,12 @@ function start() {
   game = {
     squad, player:squad[0], hp:100, immunity:0, cooldown:0, pulse:0,
     wave:0, spawned:0, spawnDelay:0, kills:0, time:0,
+    power:0, divine:0, combo:0, chain:0, shake:0, hitFlash:0, bossFall:0,
     enemies:[], bullets:[], sparks:[], kits:[], notice:0, message:''
   }
-  ui('menu').hidden = true
-  ui('hud').hidden = ui('pulse').hidden = false
+  ui('menu').hidden = ui('finale').hidden = true
+  ui('hud').hidden = ui('pulse').hidden = ui('ascend').hidden = false
+  tone(185,.48,.12)
   nextWave()
   resume()
   draw()
@@ -72,7 +82,7 @@ function nextWave() {
   game.spawned = 0
   game.spawnDelay = .75
   game.notice = 1.6
-  game.message = ['','Zombie swarm','More infected incoming','Giant beast incoming'][game.wave]
+  game.message = ['','HOLD THE LINE','THE HORDE IS HERE','THE LAST STAND'][game.wave]
   if (game.wave>1) game.hp = Math.min(100,game.hp+15)
 }
 
@@ -87,25 +97,38 @@ function stop(result) {
   if (mode !== 'playing') return
   mode = result
   resetInput()
-  ui('result').textContent = {paused:'Paused',won:'Sector 7 saved!',lost:'Unit destroyed'}[mode]
+  if (result==='won') {
+    hideCombat()
+    endingTime = 0
+    ui('finale').hidden = false
+    ui('replay').hidden = true
+    ui('finale').style.opacity = 0
+    return
+  }
+  ui('result').textContent = mode==='paused' ? 'Paused' : 'Unit destroyed'
   ui('stats').textContent = 'Wave '+game.wave+' · Kills '+game.kills
   ui('again').textContent = mode==='paused' ? 'Resume' : 'Play again'
   ui('overlay').hidden = false
 }
 
 function spawn() {
-  const boss = game.wave===3 && game.spawned===0
+  const boss = game.wave===3 && game.spawned===12
+  if (boss) {
+    game.message = 'KILL THE BEAST'
+    game.notice = 1.6
+    tone(86,1,.15)
+  }
   const fast = !boss && game.wave>1 && game.spawned%3===1
   const bossX = game.player.x<320 ? 585 : 55
   const x = boss ? bossX : Math.random()<.5 ? 9 : 631
-  const hp = boss ? 180 : fast ? 5 : 9
+  const hp = boss ? 410 : fast ? 5 : 9
   game.enemies.push({
     x, y:boss ? 200 : 110+Math.random()*216,
     boss, fast, hp, maxHp:hp, speed:boss ? 31 : fast ? 78 : 45+game.wave*5,
     radius:boss ? 29 : 10, dir:x<320?1:-1, flash:0, warning:0, dash:0, charge:3
   })
   game.spawned++
-  game.spawnDelay = [0,.9,.63,.95][game.wave]
+  game.spawnDelay = game.spawned%4===0 ? .9 : [0,.44,.23,.3][game.wave]
 }
 
 function burst(x,y,color,count) {
@@ -121,15 +144,56 @@ function hit(enemy,damage) {
   enemy.flash = .08
   if (enemy.hp>0) return
   game.kills++
+  game.combo++
+  game.chain = 2.4
+  game.shake = Math.max(game.shake,enemy.boss ? 9 : 1.8)
+  if (game.divine<=0 && game.power<powerNeeded) {
+    game.power++
+    if (game.power===powerNeeded) {
+      game.message = 'ASCEND READY'
+      game.notice = 1.2
+      tone(840,.36,.07)
+    }
+  }
+  if (enemy.boss) {
+    game.bossFall = .85
+    game.lastStrike = {x:enemy.x,y:enemy.y-34}
+    burst(enemy.x,enemy.y-34,yellow,90)
+    tone(94,.8,.17)
+  }
   burst(enemy.x,enemy.y-16,enemy.boss?pink:lime,enemy.boss?65:14)
-  tone(130,.18,.065)
+  tone(enemy.boss ? 95 : 150,.18,.065)
   if (!enemy.boss && game.kills%6===0) game.kits.push({x:enemy.x,y:enemy.y})
+}
+
+function ascend() {
+  if (mode!=='playing' || game.power<powerNeeded) return
+  game.power = 0
+  game.divine = powerDuration
+  game.immunity = powerDuration
+  game.hp = 100
+  game.cooldown = 0
+  game.shake = 8
+  game.message = 'GOD MODE'
+  game.notice = 1.4
+  const player = game.player
+  burst(player.x,player.y-20,yellow,64)
+  for (const enemy of game.enemies) {
+    if (enemy.hp<=0) continue
+    hit(enemy,enemy.boss ? 105 : enemy.hp)
+    enemy.dash = enemy.warning = 0
+    enemy.charge = 3
+  }
+  tone(120,.95,.14)
+  tone(900,.58,.06)
 }
 
 function pulse() {
   if (mode!=='playing' || game.cooldown>0) return
   game.cooldown = 7
   game.pulse = .42
+  game.shake = 5
+  burst(game.player.x,game.player.y-16,cyan,30)
   game.immunity = Math.max(.55,game.immunity)
   const player = game.player
   for (const enemy of game.enemies) {
@@ -172,7 +236,7 @@ function moveSquad(dt) {
 function fire(bot,dt) {
   bot.reload -= dt
   let target
-  let range = bot===game.player ? 250 : 185
+  let range = game.divine>0 ? 740 : bot===game.player ? 250 : 185
   for (const enemy of game.enemies) {
     const d = distance(bot,enemy)
     if (enemy.hp>0 && d<range) {
@@ -187,9 +251,13 @@ function fire(bot,dt) {
   const vx = Math.cos(angle)*410
   const vy = Math.sin(angle)*410
   const leader = bot===game.player
-  game.bullets.push({x:bot.x,y:bot.y,vx,vy,life:.68,color:bot.accent,damage:leader?3:2})
-  bot.reload = leader ? .19 : .45
-  if (leader) tone(310,.08,.03)
+  const boosted = game.divine>0
+  game.bullets.push({
+    x:bot.x,y:bot.y,vx,vy,life:boosted ? 2 : .68,
+    color:boosted ? yellow : bot.accent,damage:boosted ? 6 : leader ? 3 : 2
+  })
+  bot.reload = boosted ? .09 : leader ? .16 : .36
+  if (leader) tone(boosted?520:310,.08,.03)
 }
 
 function moveEnemy(enemy,dt) {
@@ -198,7 +266,11 @@ function moveEnemy(enemy,dt) {
   const angle = Math.atan2(player.y-enemy.y,player.x-enemy.x)
   if (enemy.warning>0) {
     enemy.warning -= dt
-    if (enemy.warning<=0) enemy.dash = .66
+    if (enemy.warning<=0) {
+      enemy.dash = .66
+      game.shake = 4
+      tone(98,.4,.09)
+    }
   } else if (enemy.dash>0) {
     enemy.dash -= dt
     enemy.x += Math.cos(enemy.aim)*360*dt
@@ -221,6 +293,9 @@ function moveEnemy(enemy,dt) {
   if (distance(enemy,player)<enemy.radius+9 && game.immunity<=0) {
     game.hp = Math.max(0,game.hp-(enemy.boss?26:enemy.fast?12:16))
     game.immunity = .94
+    game.shake = 6
+    game.hitFlash = .22
+    game.combo = 0
     burst(player.x,player.y-18,pink,16)
     tone(110,.25,.09)
   }
@@ -228,6 +303,14 @@ function moveEnemy(enemy,dt) {
 
 function update(dt) {
   game.time += dt
+  game.bossFall = Math.max(0,game.bossFall-dt)
+  if (game.bossFall>0) dt *= .3
+  game.divine = Math.max(0,game.divine-dt)
+  game.chain -= dt
+  if (game.chain<=0) game.combo = 0
+  game.shake = Math.max(0,game.shake-dt*26)
+  game.hitFlash -= dt
+  if (game.divine>powerDuration-.55) dt *= .25
   game.immunity -= dt
   game.cooldown = Math.max(0,game.cooldown-dt)
   game.pulse -= dt
@@ -243,6 +326,7 @@ function update(dt) {
     bullet.life -= dt
     const enemy = game.enemies.find(e=>e.hp>0 && distance(e,bullet)<e.radius+4)
     if (enemy) {
+      burst(bullet.x,bullet.y-16,bullet.color,3)
       hit(enemy,bullet.damage)
       bullet.life = 0
     }
@@ -257,7 +341,7 @@ function update(dt) {
   }
   game.sparks = game.sparks.filter(s=>s.life>0)
   if (game.hp<=0) stop('lost')
-  else if (game.spawned===total && !game.enemies.length) {
+  else if (game.spawned===total && !game.enemies.length && game.bossFall<=0) {
     if (game.wave===waves.length) stop('won')
     else nextWave()
   }
@@ -269,7 +353,26 @@ function setText(id,value) {
 }
 
 function draw() {
+  const {x:heroX,y:heroY} = game.player
+  const divine = game.divine>0
+  const arrival = Math.max(0,game.divine-powerDuration+.8)/.8
   ctx.drawImage(background,0,0)
+  ctx.save()
+  ctx.translate(Math.round((Math.random()-.5)*game.shake),Math.round((Math.random()-.5)*game.shake))
+  if (divine) {
+    box(0,0,640,360,'#34192555')
+    glow(heroX,heroY,190,'#f6ae2355')
+    if (arrival>0) {
+      const width = arrival*48
+      box(heroX-width,0,2*width,heroY,'#ffb124aa')
+      box(heroX-width/2,0,width,heroY,'#fff6ccee')
+      ctx.beginPath()
+      ctx.arc(heroX,heroY,680*(1-arrival),0,Math.PI*2)
+      ctx.lineWidth = 6
+      ctx.strokeStyle = '#fffabc'
+      ctx.stroke()
+    }
+  }
   for (const kit of game.kits) {
     box(kit.x-7,kit.y-11,14,12,ink)
     box(kit.x-5,kit.y-9,10,8,'#32da99')
@@ -297,11 +400,13 @@ function draw() {
     ctx.fill()
     if (unit.accent) {
       const leader = unit===game.player
-      if (leader) {
+      if (leader && divine) wings(x,y,game.time)
+      if (leader && !divine) {
         poly(cyan,x-5,y-49,x+5,y-49,x,y-43)
         glow(x,y,19,'#16eff944')
       }
-      robot(x,y,leader?1.12:.9,dir,unit.accent,unit.step,leader && game.immunity>0 && Math.floor(game.time*12)%2===0)
+      const flash = leader && game.immunity>0 && Math.floor(game.time*12)%2===0
+      robot(x,y,leader?1.12:.9,dir,unit.accent,unit.step,flash,divine)
     } else if (unit.boss) {
       monster(x,y,1.15,dir,unit.flash>0)
       box(x-31,y-82,62,5,ink)
@@ -315,7 +420,7 @@ function draw() {
     ctx.save()
     ctx.translate(bullet.x,bullet.y-17)
     ctx.rotate(Math.atan2(bullet.vy,bullet.vx))
-    box(-12,-2,15,4,bullet.color)
+    box(divine?-28:-12,-2,divine?32:15,4,bullet.color)
     box(-8,-1,11,2,'white')
     ctx.restore()
   }
@@ -327,6 +432,23 @@ function draw() {
     ctx.strokeStyle = yellow
     ctx.stroke()
   }
+  if (game.bossFall>0) {
+    const {x,y} = game.lastStrike
+    const radius = 240*(1-game.bossFall/.85)
+    glow(x,y,85+radius,'#ffb035b3')
+    ctx.beginPath()
+    ctx.arc(x,y,radius,0,Math.PI*2)
+    ctx.lineWidth = 4
+    ctx.strokeStyle = '#ffefac'
+    ctx.stroke()
+  }
+  ctx.restore()
+  if (game.hitFlash>0) box(0,0,640,360,'#ff21573d')
+  ui('combo').hidden = game.combo<2
+  setText('combo',game.combo+'× COMBO')
+  ui('status').classList.toggle('divine',divine)
+  ui('ascend').classList.toggle('ready',game.power===powerNeeded)
+  setText('ascend',divine ? Math.ceil(game.divine)+'s' : game.power===powerNeeded ? 'ASCEND' : '⚡ '+game.power+' / '+powerNeeded)
   setText('hp',game.hp)
   ui('bar').style.width = game.hp+'%'
   ui('bar').style.background = game.hp<35?pink:cyan
@@ -347,12 +469,27 @@ function frame(now) {
       update(dt)
       remaining -= dt
     }
-    draw()
+    if (mode!=='won') draw()
+  } else if (mode==='won') {
+    if (!document.hidden) endingTime += Math.min(.1,(now-lastFrame)/1000)
+    lastFrame = now
+    finaleScene(endingTime)
+    if (endingTime<.6) {
+      ctx.save()
+      ctx.globalAlpha = 1-endingTime/.6
+      box(0,0,640,360,'#ffe2ac')
+      ctx.restore()
+    }
+    ui('finale').style.opacity = clamp((endingTime-3.4)/1.6,0,1)
+    ui('replay').hidden = endingTime<7
   }
   requestAnimationFrame(frame)
 }
 
 ui('start').onclick = start
+ui('replay').onclick = start
+ui('ascend').onpointerdown = ascend
+ui('ascend').onclick = ascend
 ui('again').onclick = ()=>mode==='paused'?resume():start()
 ui('home').onclick = showTitle
 ui('pause').onclick = ()=>stop('paused')
@@ -384,6 +521,8 @@ window.onkeydown = event=>{
   if (event.code==='Space') {
     event.preventDefault()
     pulse()
+  } else if (event.code==='KeyE') {
+    ascend()
   } else if (event.code==='Escape') {
     if (mode==='paused') resume()
     else stop('paused')
