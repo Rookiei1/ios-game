@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@v6
@@ -17,6 +17,7 @@ jobs:
         working-directory: SuperMusic
         run: |
           set -euo pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           xcodebuild -project SuperMusic.xcodeproj -scheme SuperMusic -configuration Release \
@@ -26,6 +27,9 @@ jobs:
           test -x "$app/SuperMusic"
           /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes:0' "$app/Info.plist" | grep -Fx audio
           test -f "$app/Assets.car"
+          for language in zh-Hans zh-Hant en ja ko es fr de pt-BR it ru ar; do
+            plutil -lint "$app/$language.lproj/Localizable.strings" "$app/$language.lproj/InfoPlist.strings"
+          done
       - name: Preview on iPhone simulator
         working-directory: SuperMusic
         run: |
