@@ -37,7 +37,8 @@ jobs:
           precondition(endings.count == 32)
           print("All 32 endings reached")
           SWIFT
-          swiftc -parse Game/DoctorApp.swift
+          swiftc -parse Game/*.swift
+          swiftc -typecheck Game/Play.swift Game/Story.swift Game/Endings.swift Game/Language.swift
           swiftc Game/Story.swift Game/Endings.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
   simulator:
@@ -67,10 +68,11 @@ jobs:
           app="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Doctor.app"
           xcrun simctl install "$device" "$app"
           mkdir preview
-          for page in title 1 3 5 11 17; do
+          for page in title create town shop school clinic river 1 17 en; do
             xcrun simctl launch --terminate-running-process "$device" com.rookiei1.iosgame "preview=$page"
-            sleep 3
+            sleep 6
             xcrun simctl io "$device" screenshot "preview/$page.png"
+            sips -r 270 "preview/$page.png" >/dev/null
           done
       - uses: actions/upload-artifact@v4
         with:

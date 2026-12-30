@@ -8,30 +8,34 @@ struct DoctorApp: App {
     }
 }
 
-private let ivory = Color(red: 1, green: 0.96, blue: 0.86)
-private let gold = Color(red: 1, green: 0.83, blue: 0.52)
-private let ink = Color(red: 0.08, green: 0.16, blue: 0.18)
+let ivory = Color(red: 1, green: 0.96, blue: 0.86)
+let gold = Color(red: 1, green: 0.83, blue: 0.52)
+let ink = Color(red: 0.08, green: 0.16, blue: 0.18)
 
 struct GameView: View {
-    @AppStorage("save") private var save = Data()
+    enum Screen { case title, create, town, wardrobe, location, activity, story, memories }
+
+    @AppStorage("progress") private var save = Data()
     @AppStorage("unlocked") private var unlocked = ""
     @AppStorage("sound") private var sound = true
-    @State private var game: Journey?
-    @State private var book = false
+    @AppStorage("language") private var language = defaultLanguage
+    @State private var progress = Progress()
+    @State private var screen = Screen.title
+    @State private var previous = Screen.title
+    @State private var place = Place.shop
     @State private var confirm = false
     @State private var player: AVAudioPlayer?
+    @State private var showingMemory = false
+    @State private var loaded = false
 
-    private var stored: Journey? { try? JSONDecoder().decode(Journey.self, from: save) }
-    private var titles: [String] { unlocked.components(separatedBy: "|").filter { !$0.isEmpty } }
+    private var stored: Progress? { try? JSONDecoder().decode(Progress.self, from: save) }
+    private var titles: [String] { unlocked.split(separator: "|").map(String.init) }
     private var picture: String {
-        guard let game else { return "cover" }
-        switch game.page {
-        case 0...2: return "cover"
-        case 3...4: return "school"
-        case 5...8: return "clinic"
-        case 9...10: return "home"
-        case 11...14: return "street"
-        default: return "elder"
+        switch screen {
+        case .title: return "cover"
+        case .town: return "town"
+        case .story: return progress.journey.page < 3 ? "cover" : progress.journey.page >= 15 ? "elder" : place.picture
+        default: return place.picture
         }
     }
 
@@ -39,176 +43,255 @@ struct GameView: View {
         GeometryReader { geo in
             ZStack {
                 ink.ignoresSafeArea()
-                Image(picture, bundle: .main)
-                    .resizable().scaledToFill()
+                Image(uiImage: artwork).resizable().scaledToFill()
                     .frame(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
                            height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
-                    .clipped().ignoresSafeArea()
-                    .allowsHitTesting(false)
-                LinearGradient(colors: game == nil ? [ink.opacity(0.85), ink.opacity(0.34), .clear] :
-                                [ink.opacity(0.32), .clear, ink.opacity(0.40)],
-                               startPoint: game == nil ? .leading : .top,
-                               endPoint: game == nil ? .trailing : .bottom)
-                    .ignoresSafeArea()
+                    .clipped().ignoresSafeArea().allowsHitTesting(false)
+                if screen == .title {
+                    LinearGradient(colors: [ink.opacity(0.9), ink.opacity(0.33), .clear], startPoint: .leading, endPoint: .trailing)
+                        .ignoresSafeArea()
+                } else if screen != .town {
+                    ink.opacity(screen == .story || screen == .location ? 0.16 : 0.76).ignoresSafeArea()
+                }
                 VStack(spacing: 8) {
                     toolbar
-                    if let game {
-                        Spacer(minLength: 0)
-                        story(game.current, width: geo.size.width)
-                    } else {
-                        menu(width: geo.size.width)
-                    }
+                    content(width: geo.size.width)
                 }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 18).padding(.vertical, 8)
                 .frame(width: geo.size.width, height: geo.size.height)
-                if book { collection }
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .font(.system(size: min(21, max(15, geo.size.height / 23)), weight: .medium))
+            .font(.system(size: min(19, max(15, geo.size.height / 23)), weight: .medium))
             .foregroundStyle(ivory)
         }
         .statusBarHidden()
-        .confirmationDialog("重新开始会覆盖当前进度，已解锁的结局会保留。", isPresented: $confirm, titleVisibility: .visible) {
-            Button("重新开始", role: .destructive) { update(Journey()) }
-            Button("取消", role: .cancel) {}
+        .confirmationDialog(tr("重新开始会覆盖当前进度，已解锁的结局会保留。"), isPresented: $confirm, titleVisibility: .visible) {
+            Button(tr("重新开始"), role: .destructive) { start() }
+            Button(tr("取消"), role: .cancel) {}
         }
         .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            if let stored { progress = stored }
             #if DEBUG
-            if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("preview=") }),
-               let page = Int(arg.dropFirst(8)), (0...17).contains(page) {
-                var preview = Journey()
-                for _ in 0..<page { preview.advance() }
-                game = preview
+            if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("preview=") }) {
+                let key = String(arg.dropFirst(8))
+                switch key {
+                case "town": screen = .town
+                case "create": screen = .create
+                case "school", "shop", "clinic", "river":
+                    place = ["school": Place.school, "shop": .shop, "clinic": .clinic, "river": .river][key]!
+                    screen = .activity
+                case "en": language = "en"; screen = .town
+                default:
+                    if let page = Int(key), (0...17).contains(page) {
+                        for _ in 0..<page { progress.journey.advance() }
+                        place = progress.destination
+                        screen = .story
+                    }
+                }
             }
             #endif
         }
     }
 
+    private var artwork: UIImage {
+        guard let path = Bundle.main.path(forResource: picture, ofType: "jpg") else { return UIImage() }
+        return UIImage(contentsOfFile: path) ?? UIImage()
+    }
+
+    @ViewBuilder private func content(width: CGFloat) -> some View {
+        switch screen {
+        case .title: menu(width: width)
+        case .create, .wardrobe:
+            Wardrobe(progress: $progress, opening: screen == .create) {
+                commit()
+                screen = .town
+            }
+        case .town:
+            Town(progress: $progress, enter: { target in
+                place = target
+                showingMemory = false
+                screen = .location
+                play("page")
+            }, pickup: { index in
+                progress.pick(index)
+                commit()
+                play("choice")
+            })
+        case .location: location(width)
+        case .activity:
+            Activity(place: place, reward: { points in
+                progress.reward(place, score: points)
+                commit()
+            }, finish: { screen = .town }, sound: play)
+        case .story: story(progress.journey.current, width: width)
+        case .memories: Memories(progress: progress, unlocked: titles)
+        }
+    }
+
     private var toolbar: some View {
-        HStack(spacing: 10) {
-            if let game {
-                Text(game.current.chapter).fontWeight(.semibold)
-                    .padding(.horizontal, 14).frame(height: 38)
-                    .background(ink.opacity(0.85), in: Capsule())
+        HStack(spacing: 8) {
+            if screen == .town {
+                control(progress.hero.flag + "  Lv.\(progress.level)") { screen = .wardrobe }
+                control("✦ \(progress.coins)   " + tr("换装")) { screen = .wardrobe }
+            } else if screen == .story {
+                Text(tr(progress.journey.current.chapter)).padding(10).background(ink.opacity(0.85), in: Capsule())
+            } else if screen != .title {
+                Text(tr(screen == .activity ? place.activity : screen == .location ? place.name : "林知夏"))
+                    .padding(10).background(ink.opacity(0.85), in: Capsule())
             }
             Spacer()
-            control(sound ? "音效开" : "音效关") {
+            if screen == .title || screen == .town {
+                Menu {
+                    ForEach(languages, id: \.0) { code, name in
+                        Button(name) { language = code }
+                    }
+                } label: {
+                    Label(language.uppercased(), systemImage: "globe").padding(10).background(ink.opacity(0.85), in: Capsule())
+                }
+            }
+            control(sound ? "♪" : "×") {
                 sound.toggle()
                 if sound { play("page") } else { player?.stop() }
-            }
-            if let game {
-                if game.page > 0 {
-                    control("回退") {
-                        var previous = game
-                        previous.back()
-                        update(previous)
-                    }
+            }.accessibilityLabel(tr("音效"))
+            if screen == .story && progress.journey.page > 0 {
+                control(tr("回退")) {
+                    progress.journey.back()
+                    place = progress.destination
+                    commit()
                 }
-                control("标题") { self.game = nil }
+            }
+            if screen == .town {
+                control(tr("图鉴")) { previous = .town; screen = .memories }
+                control(tr("标题")) { screen = .title }
+            } else if screen != .title {
+                control(tr("返回")) {
+                    if screen == .memories { screen = previous }
+                    else if screen == .create { screen = .title; progress = stored ?? Progress() }
+                    else { commit(); screen = .town }
+                }
             }
         }
     }
 
-    private func control(_ label: String, action: @escaping () -> Void) -> some View {
+    private func control(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: 15, weight: .medium))
-                .frame(height: 44).padding(.horizontal, 14)
-                .background(ink.opacity(0.84), in: Capsule())
+            Text(title).font(.system(size: 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.65)
+                .frame(height: 42).padding(.horizontal, 12).background(ink.opacity(0.87), in: Capsule())
         }.buttonStyle(.plain)
     }
 
     private func menu(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Spacer(minLength: 0)
-            Text("林知夏的口腔医学生涯").tracking(3).foregroundStyle(gold)
-            Text("等一下，医生")
-                .font(.system(size: min(74, width * 0.081), weight: .bold, design: .serif))
+            Text(tr("林知夏的口腔医学生涯")).foregroundStyle(gold)
+            Text(tr("等一下，医生")).font(.system(size: min(64, width * 0.076), weight: .bold, design: .serif))
+                .lineLimit(1).minimumScaleFactor(0.55).frame(maxWidth: width * 0.59, alignment: .leading)
                 .shadow(color: ink, radius: 5, y: 2)
-                .padding(.bottom, 8)
-            VStack(spacing: 9) {
+            VStack(spacing: 8) {
                 if let stored {
-                    option("继续故事", primary: true) { update(stored) }
+                    actionButton(tr("继续故事"), selected: true) { progress = stored; screen = .town }
                 }
-                option(stored == nil ? "开始故事" : "重新开始", primary: stored == nil) {
-                    if stored == nil { update(Journey()) } else { confirm = true }
+                actionButton(tr(stored == nil ? "开始故事" : "重新开始"), selected: stored == nil) {
+                    if stored == nil { start() } else { confirm = true }
                 }
-                option("结局图鉴   \(titles.count) / 32") { book = true }
-            }.frame(width: min(250, width * 0.37))
+                actionButton(tr("结局图鉴") + "  \(titles.count) / 32") {
+                    previous = .title
+                    screen = .memories
+                }
+            }.frame(width: min(250, width * 0.38))
             Spacer(minLength: 0)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func option(_ label: String, primary: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label).fontWeight(.semibold).foregroundStyle(ink)
-                .lineLimit(1).minimumScaleFactor(0.78)
-                .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 44)
-                .background(primary ? gold : ivory.opacity(0.96), in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold.opacity(0.8)))
-        }.buttonStyle(.plain)
+    private func location(_ width: CGFloat) -> some View {
+        VStack {
+            Spacer()
+            HStack(alignment: .bottom) {
+                Avatar(hero: progress.hero).frame(height: 104)
+                panel(tr(place.note), showingMemory ? tr(place.memory) :
+                      tr("最高分") + "  \(progress.scores[place.rawValue]) / 100\n" + tr(progress.quests.contains(place) ? "得分达到 60 分，回来找我吧。" : "接任务后完成挑战，再回来交付。"))
+                VStack(spacing: 8) {
+                    if place == progress.destination {
+                        actionButton(tr("主线") + " · " + tr(progress.journey.current.chapter), selected: true) { screen = .story }
+                    }
+                    actionButton(tr(place.activity)) { screen = .activity }
+                    if progress.ready.contains(place) {
+                        actionButton(tr("交付委托") + "  +5 ✦") { progress.turnIn(place); commit(); play("choice") }
+                    } else if !progress.quests.contains(place) {
+                        actionButton(tr("接取委托")) { progress.quests.insert(place); commit(); play("choice") }
+                    } else if progress.completed.contains(place) {
+                        Text(tr("委托完成")).padding(6).background(ink, in: Capsule())
+                    }
+                    if progress.notes.contains(place) {
+                        actionButton(tr("查看回忆")) { showingMemory.toggle() }
+                    }
+                }.frame(width: width * 0.35)
+            }
+        }
+    }
+
+    private func panel(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).foregroundStyle(gold).fontWeight(.bold)
+            Text(text).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+        }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(ink.opacity(0.93), in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func story(_ scene: StoryScene, width: CGFloat) -> some View {
-        HStack(alignment: .bottom, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(scene.ending.map { "结局  ·  " + $0 } ?? scene.speaker)
-                    .foregroundStyle(gold).fontWeight(.bold)
-                Text(scene.text).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(ink.opacity(0.94), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(gold.opacity(0.55)))
-            VStack(spacing: 8) {
-                if scene.ending != nil {
-                    option("结局图鉴") { book = true }
-                    option("回到标题", primary: true) { game = nil }
-                } else if scene.choices.isEmpty {
-                    option("继续  ›", primary: true) { advance(0) }
-                } else {
-                    ForEach(scene.choices.indices, id: \.self) { index in
-                        option(scene.choices[index]) { advance(index) }
+        VStack {
+            Spacer(minLength: 0)
+            HStack(alignment: .bottom, spacing: 12) {
+                panel(scene.ending.map { tr("结局") + " · " + tr($0) } ?? tr(scene.speaker), storyText(scene))
+                VStack(spacing: 7) {
+                    if scene.ending != nil {
+                        actionButton(tr("结局图鉴")) { previous = .story; screen = .memories }
+                        actionButton(tr("回到标题"), selected: true) { screen = .title }
+                    } else if scene.choices.isEmpty {
+                        actionButton(tr("继续") + "  ›", selected: true) { advance(0) }
+                    } else {
+                        ForEach(scene.choices.indices, id: \.self) { index in
+                            actionButton(tr(scene.choices[index])) { advance(index) }
+                        }
                     }
-                }
-            }.frame(width: scene.choices.isEmpty ? min(160, width * 0.23) : width * 0.43)
+                }.frame(width: scene.choices.isEmpty ? min(160, width * 0.25) : width * 0.42)
+            }
         }
     }
 
-    private var collection: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Text("结局图鉴   \(titles.count) / 32").foregroundStyle(gold)
-                Spacer()
-                control("关闭") { book = false }
-            }
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 165))], spacing: 10) {
-                    ForEach(Career.all.flatMap { $0.endings.flatMap { $0 } }, id: \.title) { ending in
-                        let found = titles.contains(ending.title)
-                        Text(found ? ending.title : "未解锁")
-                            .foregroundStyle(found ? gold : ivory.opacity(0.55))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-                    }
-                }
-            }
-        }.padding(20).background(ink.ignoresSafeArea())
+    private func storyText(_ scene: StoryScene) -> String {
+        let base = tr(scene.text)
+        switch progress.journey.page {
+        case 0: return progress.hero.flag + " " + progress.hero.country + " · " + base
+        case 4 where progress.notes.contains(.school): return base + "\n" + tr("小满把我刻好的蜡牙放进了她的木盒。")
+        case 6 where progress.notes.contains(.clinic): return base + "\n" + tr("圆圆把她画的画送给了我。")
+        case 10 where progress.notes.contains(.shop): return base + "\n" + tr("我照着爸的食谱，给他蒸了一笼包子。")
+        case 14 where progress.notes.contains(.river): return base + "\n" + tr("我在桥边捡到了那张旧车票。")
+        default: return base
+        }
+    }
+
+    private func start() {
+        progress = Progress()
+        place = .shop
+        screen = .create
     }
 
     private func advance(_ choice: Int) {
-        guard var next = game else { return }
-        let selected = !next.current.choices.isEmpty
-        next.advance(choice)
-        update(next, effect: selected ? "choice" : "page")
-    }
-
-    private func update(_ next: Journey, effect: String = "page") {
-        game = next
-        if let data = try? JSONEncoder().encode(next) { save = data }
-        if let ending = next.current.ending, !titles.contains(ending) {
+        let selected = !progress.journey.current.choices.isEmpty
+        progress.journey.advance(choice)
+        if let ending = progress.journey.current.ending, !titles.contains(ending) {
             unlocked = (titles + [ending]).joined(separator: "|")
         }
-        play(effect)
+        if progress.destination != place { screen = .town }
+        commit()
+        play(selected ? "choice" : "page")
+    }
+
+    private func commit() {
+        if let data = try? JSONEncoder().encode(progress) { save = data }
     }
 
     private func play(_ name: String) {
