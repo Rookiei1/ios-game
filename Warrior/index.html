@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>我们是 Warrior</title>
+<title>We Are Warrior</title>
 <style>
 * { box-sizing:border-box; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
 body { margin:0; background:#070916; color:white; font: bold 16px system-ui,sans-serif; overflow:hidden }
@@ -13,12 +13,12 @@ canvas { position:absolute; width:100%; height:100%; image-rendering:pixelated }
 button { font:inherit; cursor:pointer; color:inherit; background:#111328da; border:1px solid #9fb4df; padding:.5em .95em; border-radius:4px }
 button:active { transform:translateY(2px) }
 #menu { position:absolute; left:max(6%,env(safe-area-inset-left)); top:50%; transform:translateY(-50%); text-shadow:0 3px 0 #171329; font-size:clamp(14px,2.5cqh,28px) }
-#subtitle { letter-spacing:.23em; color:#ffdb54; font-size:2em; font-weight:950; line-height:1.25 }
+#subtitle { letter-spacing:.2em; color:#ffdb54; font-size:2em; font-weight:950; line-height:1.25 }
 h1 { margin:0 0 .25em; color:#fff; font:900 min(9.2cqw,16cqh)/1 "Arial Black",system-ui,sans-serif; letter-spacing:.015em; transform:skew(-10deg) scaleX(.77); transform-origin:left; text-shadow:0 .045em #8097c8,0 .09em #272a55,0 .13em #101026 }
-#mission { margin:0 0 1.4em; letter-spacing:.12em; color:#d7ecff }
+#mission { margin:0 0 1.4em; letter-spacing:.02em; color:#d7ecff }
 #start { font-size:1.28em; color:#101123; border:0; background:#ffda46; clip-path:polygon(7% 0,100% 0,93% 100%,0 100%); padding:.58em 2.2em; font-weight:950; letter-spacing:.12em }
 #start:hover { background:#fff19f }
-#hint { font-size:.9em; color:#a9c4df; margin-top:1.4em }
+#hint { font-size:.86em; color:#a9c4df; margin-top:1.4em }
 #hud { position:absolute; top:max(3%,env(safe-area-inset-top)); left:max(4%,env(safe-area-inset-left)); right:max(4%,env(safe-area-inset-right)); display:flex; align-items:center; justify-content:space-between; font-size:clamp(12px,3.4cqh,24px); text-shadow:0 2px #090d20; pointer-events:none }
 #hud button { pointer-events:auto }
 #health { width: min(25vw,220px); background:#241b36; border:2px solid #daeaff; height:.6em; transform:skew(-12deg); margin-top:.3em }
@@ -42,18 +42,18 @@ h2 { margin:0; font-size:2.3em; color:#ffdf55 }
 </head>
 <body>
 <main>
-<canvas id="world" aria-label="未来城市战场"></canvas>
+<canvas id="world" aria-label="Futuristic city battlefield"></canvas>
 <section id="menu">
-  <div id="subtitle">我们是</div>
+  <div id="subtitle">WE ARE</div>
   <h1>WARRIOR</h1>
-  <p id="mission">集结机器人小队，守住第七区</p>
-  <button id="start">开始战斗 ▶</button>
+  <p id="mission">Defend Sector 7 with your squad.</p>
+  <button id="start">PLAY ▶</button>
   <div id="hint"></div>
 </section>
 <div id="hud" hidden>
-  <div>机体 <span id="hp"></span> / 100<div id="health"><div id="bar"></div></div></div>
+  <div>HP <span id="hp"></span> / 100<div id="health"><div id="bar"></div></div></div>
   <div id="wave"><span id="round"></span><div id="kills"></div></div>
-  <button id="pause">Ⅱ 暂停</button>
+  <button id="pause">Ⅱ Pause</button>
 </div>
 <div id="status" hidden></div>
 <div id="stick" hidden><div id="knob"></div></div>
@@ -61,9 +61,9 @@ h2 { margin:0; font-size:2.3em; color:#ffdf55 }
 <section id="overlay" hidden>
   <h2 id="result"></h2>
   <p id="stats"></p>
-  <div><button id="again"></button> <button id="home">返回首页</button></div>
+  <div><button id="again"></button> <button id="home">Main menu</button></div>
 </section>
-<div id="rotate"><strong>我们是 Warrior</strong>请横屏游玩</div>
+<div id="rotate"><strong>We Are Warrior</strong>Rotate your device to play</div>
 </main>
 <script src="art.js"></script>
 <script src="game.js"></script>

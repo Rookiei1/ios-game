@@ -39,7 +39,7 @@ function showTitle() {
   resetInput()
   ui('overlay').hidden = ui('hud').hidden = ui('pulse').hidden = ui('status').hidden = true
   ui('menu').hidden = false
-  ui('hint').textContent = touch ? '拖动移动 · 自动射击 · 点击脉冲' : 'WASD / 方向键移动 · 自动射击 · 空格释放脉冲'
+  ui('hint').textContent = touch ? 'Drag to move · Auto-fire · Tap Pulse' : 'WASD or arrows to move · Space for Pulse'
   canvas.width = 480
   canvas.height = 270
   cover()
@@ -72,7 +72,7 @@ function nextWave() {
   game.spawned = 0
   game.spawnDelay = .75
   game.notice = 1.6
-  game.message = ['','尸群来袭','感染者增援','巨兽入侵'][game.wave]
+  game.message = ['','Zombie swarm','More infected incoming','Giant beast incoming'][game.wave]
   if (game.wave>1) game.hp = Math.min(100,game.hp+15)
 }
 
@@ -87,9 +87,9 @@ function stop(result) {
   if (mode !== 'playing') return
   mode = result
   resetInput()
-  ui('result').textContent = {paused:'战斗暂停',won:'第七区守住了！',lost:'机体损毁'}[mode]
-  ui('stats').textContent = '第 '+game.wave+' 波　·　击败 '+game.kills+' 个敌人'
-  ui('again').textContent = mode==='paused' ? '继续战斗' : '再战一次'
+  ui('result').textContent = {paused:'Paused',won:'Sector 7 saved!',lost:'Unit destroyed'}[mode]
+  ui('stats').textContent = 'Wave '+game.wave+' · Kills '+game.kills
+  ui('again').textContent = mode==='paused' ? 'Resume' : 'Play again'
   ui('overlay').hidden = false
 }
 
@@ -330,12 +330,12 @@ function draw() {
   setText('hp',game.hp)
   ui('bar').style.width = game.hp+'%'
   ui('bar').style.background = game.hp<35?pink:cyan
-  setText('round','第 '+game.wave+' / 3 波')
-  setText('kills','击败 '+game.kills)
+  setText('round','Wave '+game.wave+' / 3')
+  setText('kills','Kills '+game.kills)
   ui('status').hidden = game.notice<=0
   setText('status',game.message)
   ui('pulse').classList.toggle('ready',game.cooldown<=0)
-  setText('pulse',game.cooldown>0 ? Math.ceil(game.cooldown)+' 秒' : '脉冲')
+  setText('pulse',game.cooldown>0 ? Math.ceil(game.cooldown)+'s' : 'Pulse')
 }
 
 function frame(now) {
