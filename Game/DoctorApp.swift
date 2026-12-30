@@ -43,7 +43,7 @@ struct GameView: View {
         GeometryReader { geo in
             ZStack {
                 ink.ignoresSafeArea()
-                Image(uiImage: artwork).resizable().scaledToFill()
+                Image(picture).resizable().scaledToFill()
                     .frame(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
                            height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
                     .clipped().ignoresSafeArea().allowsHitTesting(false)
@@ -93,11 +93,6 @@ struct GameView: View {
             }
             #endif
         }
-    }
-
-    private var artwork: UIImage {
-        guard let path = Bundle.main.path(forResource: picture, ofType: "jpg") else { return UIImage() }
-        return UIImage(contentsOfFile: path) ?? UIImage()
     }
 
     @ViewBuilder private func content(width: CGFloat) -> some View {
@@ -217,14 +212,15 @@ struct GameView: View {
                         actionButton(tr("主线") + " · " + tr(progress.journey.current.chapter), selected: true) { screen = .story }
                     }
                     actionButton(tr(place.activity)) { screen = .activity }
-                    if place == .shop && progress.petals >= 3 {
-                        actionButton(tr("用三片花瓣兑换 5 枚金币")) { progress.trade(); commit(); play("choice") }
-                    } else if progress.ready.contains(place) {
+                    if progress.ready.contains(place) {
                         actionButton(tr("交付委托") + "  +5 ✦") { progress.turnIn(place); commit(); play("choice") }
                     } else if !progress.quests.contains(place) {
                         actionButton(tr("接取委托")) { progress.quests.insert(place); commit(); play("choice") }
                     } else if progress.completed.contains(place) {
                         Text(tr("委托完成")).padding(6).background(ink, in: Capsule())
+                    }
+                    if place == .shop && progress.petals >= 3 {
+                        actionButton(tr("用三片花瓣兑换 5 枚金币")) { progress.trade(); commit(); play("choice") }
                     }
                     if progress.notes.contains(place) {
                         actionButton(tr("查看回忆")) { showingMemory.toggle() }

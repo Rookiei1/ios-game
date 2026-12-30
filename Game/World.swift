@@ -164,7 +164,7 @@ struct Town: View {
                 ForEach(petals.indices, id: \.self) { i in
                     if !progress.collected.contains(i) {
                         Button { move(petals[i]) } label: {
-                            Text("🌸").font(.title2).frame(width: 44, height: 44)
+                            Image("flower").resizable().frame(width: 31, height: 31).frame(width: 44, height: 44)
                                 .shadow(color: .white, radius: 4)
                         }.buttonStyle(.plain).position(x: petals[i].x * w, y: petals[i].y * h)
                     }
@@ -178,7 +178,7 @@ struct Town: View {
                     .allowsHitTesting(false)
                 Group {
                     if let flower {
-                        actionButton(tr("拾取") + " 🌸", selected: true) { pickup(flower) }
+                        actionButton(tr("拾取") + " · " + tr("花瓣"), selected: true) { pickup(flower) }
                             .frame(maxWidth: 170)
                     } else if let nearby {
                         actionButton(tr("进入") + " · " + tr(nearby.name), selected: true) { enter(nearby) }
@@ -209,7 +209,7 @@ struct Memories: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text(tr("背包") + "  ·  🌸 \(progress.petals)   ✦ \(progress.coins)").foregroundStyle(gold)
+                Text(tr("背包") + "  ·  " + tr("花瓣") + " \(progress.petals)   ✦ \(progress.coins)").foregroundStyle(gold)
                 Text(tr("回忆") + "  \(progress.notes.count) / 4").foregroundStyle(gold)
                 ForEach(Place.allCases, id: \.self) { place in
                     let found = progress.notes.contains(place)

@@ -64,7 +64,7 @@ struct Orders: View {
     let sound: (String) -> Void
     @State private var orders = OrderBook()
     let fillings = ["鲜肉", "香菇", "豆沙"]
-    let icons = ["🥟", "🍄", "🫘"]
+    let icons = ["bun", "mushroom", "bean"]
 
     var body: some View {
         HStack {
@@ -75,14 +75,17 @@ struct Orders: View {
         Text(tr("按订单顺序装包子，放错会重装")).fontWeight(.semibold)
         HStack {
             ForEach(Array((orders.queue.first ?? []).enumerated()), id: \.offset) { i, item in
-                Text(icons[item] + " " + tr(fillings[item]))
+                HStack {
+                    Image(icons[item]).resizable().frame(width: 24, height: 24)
+                    Text(tr(fillings[item]))
+                }
                     .padding(10).foregroundStyle(i < orders.selected.count ? ink : ivory)
                     .background(i < orders.selected.count ? gold : ink.opacity(0.8), in: Capsule())
             }
         }
         HStack {
             ForEach(0..<3, id: \.self) { item in
-                actionButton(icons[item] + " " + tr(fillings[item])) {
+                actionButton(tr(fillings[item])) {
                     orders.fill(item)
                     sound(orders.selected.isEmpty ? "choice" : "page")
                     if orders.queue.isEmpty { end(orders.score) }
@@ -105,7 +108,7 @@ struct Reception: View {
             Spacer()
             Text(tr("完成") + " \(round.step) / 6")
         }
-        Text(round.waiting ? "✋ " + tr("圆圆举手了！先暂停") :
+        Text(round.waiting ? tr("圆圆举手了！先暂停") :
                 tr("老师需要") + " · " + tr(instruments[round.tools[min(5, round.step)]]))
             .font(.title2.bold()).foregroundStyle(gold)
         Text(tr("把正确的工具递给老师，错一次扣 5 分"))
@@ -184,7 +187,7 @@ struct SearchGame: View {
     let sound: (String) -> Void
     @State private var targets = (0..<12).shuffled().prefix(5).map { $0 }
     @State private var found: Set<Int> = []
-    let items = ["🎫", "🍂", "🗝️", "🪶", "✉️"]
+    let items = ["ticket", "leaf", "key", "feather", "letter"]
 
     var body: some View {
         HStack {
@@ -201,7 +204,7 @@ struct SearchGame: View {
                         sound("choice")
                         if found.count == 5 { end(100) }
                     } label: {
-                        Text(items[i]).font(.title2).frame(width: 48, height: 48)
+                        Image(items[i]).resizable().frame(width: 32, height: 32).frame(width: 48, height: 48)
                             .background(ink.opacity(0.42), in: Circle())
                     }.buttonStyle(.plain)
                         .position(x: geo.size.width * (CGFloat(cell % 4) + 0.5) / 4,
