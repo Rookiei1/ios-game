@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 320" width="1020" height="960">
+<defs>
+ <linearGradient id="armor" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#9b8792"/><stop offset=".24" stop-color="#503f4f"/><stop offset=".58" stop-color="#231e31"/><stop offset="1" stop-color="#100d18"/></linearGradient>
+ <linearGradient id="horn"><stop stop-color="#412634"/><stop offset=".55" stop-color="#9f6b60"/><stop offset="1" stop-color="#f8caaa"/></linearGradient>
+ <radialGradient id="flesh" cx=".3" cy=".27"><stop stop-color="#b86c66"/><stop offset=".5" stop-color="#743740"/><stop offset="1" stop-color="#2f121f"/></radialGradient>
+ <radialGradient id="heart"><stop stop-color="#fff2aa"/><stop offset=".22" stop-color="#ffac2d"/><stop offset=".5" stop-color="#ff381f"/><stop offset="1" stop-color="#620913" stop-opacity="0"/></radialGradient>
+ <g id="claw">
+   <path fill="url(#flesh)" d="M6 8L22 1 32 24 27 43 14 47 4 34Z"/>
+   <path fill="url(#horn)" d="M14 34L27 34Q37 42 31 56L24 46 12 44Z"/>
+ </g>
+ <g id="arm">
+  <path fill="url(#flesh)" d="M25 0Q-32 8 -17 79L-26 114 -14 144 15 152 43 114 39 66 55 26Z"/>
+  <path fill="url(#armor)" d="M-13 54L-31 16 -24 -3 -34 -26 -6 -18 1 -45 15 -27 39 -48 43 -15 70 10 62 41 33 56 26 33 4 42 9 27Z"/>
+  <path stroke="none" fill="#c6a3a0" d="M-26 9L-32 -24 -13 -8 -23 -9ZM-4 -18L2 -41 8 -23 1 -27ZM13 -21L36 -44 28 -24Z"/>
+  <path fill="url(#armor)" d="M-25 75L-6 59 28 65 44 87 34 129 5 141 -20 120 -33 87Z"/>
+  <path fill="#271724" d="M-23 87L-6 72 28 79 18 117 2 123 -17 108Z"/>
+  <path stroke="#ff4625" fill="none" stroke-width="3" d="M-17 76L-6 89 3 86 9 107 2 112 13 127M1 89L20 90 13 103"/>
+  <path stroke="#ffb149" fill="none" stroke-width="1.6" d="M-17 76L-6 89 3 86 9 107 2 112"/>
+  <path fill="url(#armor)" d="M-16 120L0 113 33 117 40 136 15 153 -6 143Z"/>
+  <use href="#claw" transform="translate(-8 140) rotate(15)"/>
+  <use href="#claw" transform="translate(9 140) rotate(2)"/>
+  <use href="#claw" transform="translate(28 136) rotate(-26)"/>
+ </g>
+ <g id="foot">
+  <path fill="url(#flesh)" d="M-36 13L-15 -8 25 -3 31 48 15 75 24 116 3 126 -22 110 -35 58Z"/>
+  <path fill="url(#armor)" d="M-31 23L-14 0 25 10 36 36 5 55 -18 43Z"/>
+  <path fill="url(#armor)" d="M-31 56L-11 48 18 58 17 88 -13 112 -28 95Z"/>
+  <path fill="#876778" d="M-25 61L-9 56 8 63 -12 74Z"/>
+  <path fill="url(#armor)" d="M-20 104L12 101 40 115 41 133 -24 134 -39 119Z"/>
+  <path fill="url(#horn)" d="M-17 116L1 127 3 145 -11 138ZM6 114L23 124 28 145 13 137ZM25 114L44 121 53 137 39 134Z"/>
+ </g>
+</defs>
+<g stroke="#100e18" stroke-width="3" stroke-linejoin="round">
+ <use href="#foot" transform="translate(209 155) rotate(-11) scale(.95)"/>
+ <use href="#arm" transform="translate(248 71) rotate(-7) scale(.91)"/>
+ <path fill="url(#flesh)" d="M79 92L126 42 224 50 257 84 225 153 195 181 146 208 101 191 81 160Z"/>
+ <path fill="url(#armor)" d="M63 80L67 38 86 55 108 22 126 44 164 9 178 36 203 27 231 56 224 96 173 122 127 139 97 105Z"/>
+ <path fill="url(#armor)" d="M103 96L127 85 153 107 186 93 226 100 214 139 187 170 127 173 99 139Z"/>
+ <path stroke="#ff4325" fill="none" stroke-width="5" d="M110 91L116 119 137 115 160 140 183 121 193 95M119 163L151 149 153 131 176 145 204 147M161 135L179 162 183 179"/>
+ <path stroke="#ffc657" fill="none" stroke-width="1.6" d="M110 91L116 119 137 115 160 140 183 121 193 95M119 163L151 149 153 131 176 145 204 147"/>
+ <circle cx="162" cy="139" r="44" fill="url(#heart)" stroke="none"/>
+ <use href="#foot" transform="translate(118 167) rotate(9)"/>
+ <use href="#arm" transform="translate(75 83) rotate(10)"/>
+ <path fill="url(#horn)" d="M177 77Q113 42 164 7Q146 44 192 50ZM218 64Q262 57 257 10Q297 46 238 86Z"/>
+ <path fill="url(#armor)" d="M134 69L167 39 174 56 196 34 213 48 229 42 244 74 272 84 256 103 229 112 223 135 185 119 169 92Z"/>
+ <path fill="url(#flesh)" d="M176 84L209 65 236 75 259 92 240 103 258 124 243 136 207 132 180 109Z"/>
+ <path fill="#120a18" d="M200 91L255 94 225 120 246 124 215 123Z"/>
+ <path fill="#ffdeb3" d="M206 88L212 107 221 92 225 103 234 95 247 114 253 94M211 120L225 110 227 119 240 115 240 129Z"/>
+ <path fill="url(#armor)" d="M180 55L205 42 236 63 259 80 220 83 210 72 190 91 165 88Z"/>
+ <path fill="#ff561f" stroke="none" d="M202 68L219 72 210 80 195 75Z"/>
+ <path fill="#fffdda" stroke="none" d="M203 72L214 73 207 76Z"/>
+ <path fill="#b57e73" stroke="none" d="M201 47L222 57 233 69 207 58 184 65Z"/>
+</g>
+</svg>

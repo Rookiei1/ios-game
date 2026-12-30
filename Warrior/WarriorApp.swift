@@ -14,7 +14,17 @@ struct WarriorApp: App {
 
 private struct Battlefield: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
-        let view = WKWebView()
+        let configuration = WKWebViewConfiguration()
+        if let language = Locale.preferredLanguages.first,
+           let encoded = try? JSONEncoder().encode(language) {
+            let script = WKUserScript(
+                source: "window.deviceLanguage = " + String(decoding: encoded, as: UTF8.self),
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            )
+            configuration.userContentController.addUserScript(script)
+        }
+        let view = WKWebView(frame: .zero, configuration: configuration)
         view.isOpaque = false
         view.backgroundColor = .black
         view.scrollView.isScrollEnabled = false

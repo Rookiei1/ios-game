@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+<defs>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#27374c"/><stop offset=".64" stop-color="#1f2b3c"/><stop offset="1" stop-color="#0c1522"/></linearGradient>
+ <linearGradient id="border" x2="0" y2="1"><stop stop-color="#8995a7"/><stop offset=".08" stop-color="#38425a"/><stop offset=".64" stop-color="#1d2838"/><stop offset="1" stop-color="#09131f"/></linearGradient>
+ <pattern id="tile" width="180" height="103" patternUnits="userSpaceOnUse">
+  <path fill="#cadbf6" opacity=".03" d="M0 0H180V103H0Z"/>
+  <path stroke="#0b1a28" stroke-width="3" fill="none" d="M0 0H180V103H0Z"/>
+  <path stroke="#63707e" stroke-width="1" fill="none" d="M2 99V2H175M25 103V94H39V103M145 0V7H165V0"/>
+  <path fill="#12202d" d="M9 7H12V10H9ZM167 90H170V93H167Z"/>
+  <path fill="#8fb2cc" opacity=".15" d="M45 21H98L84 23ZM70 25H106L99 26ZM80 89L151 87 140 89Z"/>
+ </pattern>
+ <pattern id="line" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 0H28L10 30H-18ZM58 0H60V30H40Z" fill="#e6a950"/></pattern>
+ <pattern id="rail" width="200" height="64" patternUnits="userSpaceOnUse">
+  <path fill="url(#border)" d="M0 0H200V64H0Z"/>
+  <path fill="#091019" d="M0 10H200V44H0Z"/>
+  <path fill="#283651" d="M20 11H184L178 38H31Z"/>
+  <path fill="#0b121b" d="M0 5H16L25 48 18 64H0Z"/>
+  <path fill="#64eaff" d="M39 11H164V15H39ZM26 53H34V58H26Z"/>
+  <path fill="#4a5068" d="M30 41H183V42H30Z"/>
+ </pattern>
+ <radialGradient id="pool"><stop stop-color="#4da9e8" stop-opacity=".31"/><stop offset="1" stop-color="#39c7ff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#050a13"/><stop offset=".75" stop-color="#0d1523" stop-opacity=".3"/><stop offset="1" stop-color="#0a182c" stop-opacity="0"/></linearGradient>
+</defs>
+<path fill="url(#floor)" d="M0 0H1600V900H0Z"/>
+<path fill="url(#tile)" d="M0 0H1600V900H0Z"/>
+<path fill="#b2cee9" opacity=".16" d="M0 438H1600V442H0ZM0 453H1600V456H0ZM0 462H1600V463H0Z"/>
+<path fill="url(#line)" opacity=".44" d="M0 188H1600V198H0ZM0 771H1600V781H0Z"/>
+<path stroke="#acc8e6" stroke-width="4" opacity=".15" fill="none" d="M580 497L623 438H976L1020 497 979 556H623ZM445 345H1174L1210 315H1600M432 679H1163L1199 705H1600"/>
+<path fill="#b9e6fb" opacity=".07" d="M695 417L743 372H838L866 418 819 498H724ZM719 417L739 476H806L844 419 826 392H757Z" fill-rule="evenodd"/>
+<path fill="url(#rail)" d="M0 110H1600V174H0ZM0 808H1600V872H0Z"/>
+<path fill="url(#shade)" d="M0 0H1600V160H0Z"/>
+<g fill="url(#pool)">
+ <ellipse cx="100" cy="177" rx="168" ry="137"/><ellipse cx="500" cy="177" rx="168" ry="137"/><ellipse cx="900" cy="177" rx="168" ry="137"/><ellipse cx="1300" cy="177" rx="168" ry="137"/>
+ <ellipse cx="300" cy="821" rx="168" ry="137"/><ellipse cx="700" cy="821" rx="168" ry="137"/><ellipse cx="1100" cy="821" rx="168" ry="137"/><ellipse cx="1500" cy="821" rx="168" ry="137"/>
+</g>
+</svg>

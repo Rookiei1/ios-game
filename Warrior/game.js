@@ -8,7 +8,8 @@ const powerNeeded = 6
 const powerDuration = 5
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y)
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v))
-const background = document.createElement('canvas')
+const leftEdge = 118
+const rightEdge = 522
 let mode = 'title'
 let game
 let stick
@@ -47,21 +48,18 @@ function showTitle() {
   hideCombat()
   ui('overlay').hidden = ui('finale').hidden = true
   ui('menu').hidden = false
-  ui('hint').textContent = touch ? 'Drag to move · Tap Pulse or Ascend' : 'WASD to move · Space for Pulse · E to Ascend'
-  canvas.width = 480
-  canvas.height = 270
+  ui('hint').textContent = touch ? drag : keyboard
+  ui('maxHp').textContent = number.format(100)
+  fitCanvas()
   cover()
 }
 
 function start() {
   if (!audio && window.AudioContext) audio = new AudioContext()
   audio?.resume()
-  canvas.width = background.width = 640
-  canvas.height = background.height = 360
-  arena()
-  background.getContext('2d').drawImage(canvas,0,0)
+  fitCanvas()
   const squad = [cyan,yellow,'#ff9956'].map((accent,i) => ({
-    x:320-i*28, y:202+[0,-32,32][i], accent, dir:1, reload:0, step:0
+    x:320-i*26, y:208+[0,-40,40][i], accent, dir:1, reload:0, step:0
   }))
   game = {
     squad, player:squad[0], hp:100, immunity:0, cooldown:0, pulse:0,
@@ -82,7 +80,7 @@ function nextWave() {
   game.spawned = 0
   game.spawnDelay = .75
   game.notice = 1.6
-  game.message = ['','HOLD THE LINE','THE HORDE IS HERE','THE LAST STAND'][game.wave]
+  game.message = ['',firstWave,secondWave,thirdWave][game.wave]
   if (game.wave>1) game.hp = Math.min(100,game.hp+15)
 }
 
@@ -105,25 +103,25 @@ function stop(result) {
     ui('finale').style.opacity = 0
     return
   }
-  ui('result').textContent = mode==='paused' ? 'Paused' : 'Unit destroyed'
-  ui('stats').textContent = 'Wave '+game.wave+' · Kills '+game.kills
-  ui('again').textContent = mode==='paused' ? 'Resume' : 'Play again'
+  ui('result').textContent = mode==='paused' ? pauseLabel : destroyed
+  ui('stats').textContent = waveLabel+' '+number.format(game.wave)+' · '+killsLabel+' '+number.format(game.kills)
+  ui('again').textContent = mode==='paused' ? resumeLabel : replay
   ui('overlay').hidden = false
 }
 
 function spawn() {
   const boss = game.wave===3 && game.spawned===12
   if (boss) {
-    game.message = 'KILL THE BEAST'
+    game.message = bossLabel
     game.notice = 1.6
     tone(86,1,.15)
   }
   const fast = !boss && game.wave>1 && game.spawned%3===1
-  const bossX = game.player.x<320 ? 585 : 55
-  const x = boss ? bossX : Math.random()<.5 ? 9 : 631
+  const bossX = game.player.x<320 ? rightEdge : leftEdge
+  const x = boss ? bossX : Math.random()<.5 ? leftEdge : rightEdge
   const hp = boss ? 410 : fast ? 5 : 9
   game.enemies.push({
-    x, y:boss ? 200 : 110+Math.random()*216,
+    x, y:boss ? 200 : 131+Math.random()*184,
     boss, fast, hp, maxHp:hp, speed:boss ? 31 : fast ? 78 : 45+game.wave*5,
     radius:boss ? 29 : 10, dir:x<320?1:-1, flash:0, warning:0, dash:0, charge:3
   })
@@ -150,7 +148,7 @@ function hit(enemy,damage) {
   if (game.divine<=0 && game.power<powerNeeded) {
     game.power++
     if (game.power===powerNeeded) {
-      game.message = 'ASCEND READY'
+      game.message = readyLabel
       game.notice = 1.2
       tone(840,.36,.07)
     }
@@ -174,7 +172,7 @@ function ascend() {
   game.hp = 100
   game.cooldown = 0
   game.shake = 8
-  game.message = 'GOD MODE'
+  game.message = divineLabel
   game.notice = 1.4
   const player = game.player
   burst(player.x,player.y-20,yellow,64)
@@ -214,13 +212,13 @@ function moveSquad(dt) {
   const dx = stick ? stick.dx : Number(right)-Number(left)
   const dy = stick ? stick.dy : Number(down)-Number(up)
   const length = Math.max(1,Math.hypot(dx,dy))
-  player.x = clamp(player.x+dx/length*140*dt,20,620)
-  player.y = clamp(player.y+dy/length*140*dt,102,336)
+  player.x = clamp(player.x+dx/length*140*dt,leftEdge,rightEdge)
+  player.y = clamp(player.y+dy/length*140*dt,133,315)
   player.step = dx || dy ? Math.sin(game.time*22)*1.6 : 0
   for (let i=1;i<game.squad.length;i++) {
     const bot = game.squad[i]
-    const x = clamp(player.x-31*player.dir,18,622)
-    const y = clamp(player.y+(i===1?-34:34),90,340)
+    const x = clamp(player.x-33*player.dir,leftEdge-12,rightEdge+12)
+    const y = clamp(player.y+(i===1?-42:42),108,323)
     bot.x += (x-bot.x)*dt*5
     bot.y += (y-bot.y)*dt*5
     bot.step = Math.sin(game.time*16+i)
@@ -287,8 +285,8 @@ function moveEnemy(enemy,dt) {
       enemy.y += Math.sin(angle)*enemy.speed*dt
     }
   }
-  enemy.x = clamp(enemy.x,8,632)
-  enemy.y = clamp(enemy.y,105,338)
+  enemy.x = clamp(enemy.x,leftEdge,rightEdge)
+  enemy.y = clamp(enemy.y,128,318)
   enemy.flash -= dt
   if (distance(enemy,player)<enemy.radius+9 && game.immunity<=0) {
     game.hp = Math.max(0,game.hp-(enemy.boss?26:enemy.fast?12:16))
@@ -356,7 +354,7 @@ function draw() {
   const {x:heroX,y:heroY} = game.player
   const divine = game.divine>0
   const arrival = Math.max(0,game.divine-powerDuration+.8)/.8
-  ctx.drawImage(background,0,0)
+  ctx.drawImage(art.arena,0,0,640,360)
   ctx.save()
   ctx.translate(Math.round((Math.random()-.5)*game.shake),Math.round((Math.random()-.5)*game.shake))
   if (divine) {
@@ -393,35 +391,32 @@ function draw() {
   const units = [...game.squad,...game.enemies].sort((a,b)=>a.y-b.y)
   for (const unit of units) {
     const {x,y,dir} = unit
-    const radius = unit.boss?28:12
-    ctx.beginPath()
-    ctx.ellipse(x,y,radius,radius*.35,0,0,Math.PI*2)
-    ctx.fillStyle = '#070a1d99'
-    ctx.fill()
+    shadow(x,y,unit.boss ? 46 : 23)
     if (unit.accent) {
       const leader = unit===game.player
       if (leader && divine) wings(x,y,game.time)
       if (leader && !divine) {
-        poly(cyan,x-5,y-49,x+5,y-49,x,y-43)
+        poly(cyan,x-5,y-65,x+5,y-65,x,y-59)
         glow(x,y,19,'#16eff944')
       }
       const flash = leader && game.immunity>0 && Math.floor(game.time*12)%2===0
-      robot(x,y,leader?1.12:.9,dir,unit.accent,unit.step,flash,divine)
+      robot(x,y,leader?1.05:.85,dir,unit.accent,unit.step,flash,divine)
     } else if (unit.boss) {
-      monster(x,y,1.15,dir,unit.flash>0)
-      box(x-31,y-82,62,5,ink)
-      box(x-30,y-81,60*unit.hp/unit.maxHp,3,pink)
+      monster(x,y,1.1,dir,unit.flash>0)
+      box(x-31,y-97,62,5,ink)
+      box(x-30,y-96,60*unit.hp/unit.maxHp,3,pink)
     } else {
-      zombie(x,y,unit.fast ? .86 : 1,dir,Math.sin(game.time*9+x)*1.5,unit.flash>0)
-      if (unit.fast) box(x-4,y-27,8,2,pink)
+      zombie(x,y,unit.fast ? .77 : .94,dir,Math.sin(game.time*9+x)*1.5,unit.flash>0)
+      if (unit.fast) box(x-4,y-36,8,2,pink)
     }
   }
   for (const bullet of game.bullets) {
     ctx.save()
-    ctx.translate(bullet.x,bullet.y-17)
+    ctx.translate(bullet.x,bullet.y-31)
     ctx.rotate(Math.atan2(bullet.vy,bullet.vx))
-    box(divine?-28:-12,-2,divine?32:15,4,bullet.color)
-    box(-8,-1,11,2,'white')
+    glow(0,0,8,bullet.color+'7a')
+    poly(bullet.color,divine?-31:-18,0,-2,-2,4,0,-2,2)
+    box(-8,-.6,11,1.2,'white')
     ctx.restore()
   }
   for (const s of game.sparks) box(s.x,s.y,3,3,s.color)
@@ -445,19 +440,19 @@ function draw() {
   ctx.restore()
   if (game.hitFlash>0) box(0,0,640,360,'#ff21573d')
   ui('combo').hidden = game.combo<2
-  setText('combo',game.combo+'× COMBO')
+  setText('combo',number.format(game.combo)+'× '+comboLabel)
   ui('status').classList.toggle('divine',divine)
   ui('ascend').classList.toggle('ready',game.power===powerNeeded)
-  setText('ascend',divine ? Math.ceil(game.divine)+'s' : game.power===powerNeeded ? 'ASCEND' : '⚡ '+game.power+' / '+powerNeeded)
-  setText('hp',game.hp)
+  setText('ascend',divine ? number.format(Math.ceil(game.divine)) : game.power===powerNeeded ? ascendLabel : '⚡ '+number.format(game.power)+' / '+number.format(powerNeeded))
+  setText('hp',number.format(game.hp))
   ui('bar').style.width = game.hp+'%'
   ui('bar').style.background = game.hp<35?pink:cyan
-  setText('round','Wave '+game.wave+' / 3')
-  setText('kills','Kills '+game.kills)
+  setText('round',waveLabel+' '+number.format(game.wave)+' / '+number.format(waves.length))
+  setText('kills',killsLabel+' '+number.format(game.kills))
   ui('status').hidden = game.notice<=0
   setText('status',game.message)
   ui('pulse').classList.toggle('ready',game.cooldown<=0)
-  setText('pulse',game.cooldown>0 ? Math.ceil(game.cooldown)+'s' : 'Pulse')
+  setText('pulse',game.cooldown>0 ? number.format(Math.ceil(game.cooldown)) : pulseLabel)
 }
 
 function frame(now) {
@@ -536,5 +531,12 @@ document.onvisibilitychange = ()=>{ if (document.hidden) stop('paused') }
 matchMedia('(orientation:portrait)').addEventListener('change',event=>{
   if (event.matches) stop('paused')
 })
-showTitle()
-requestAnimationFrame(frame)
+ready.then(()=>{
+  showTitle()
+  requestAnimationFrame(frame)
+  window.addEventListener('resize',()=>{
+    fitCanvas()
+    if (mode==='title') cover()
+    if (mode==='paused' || mode==='lost') draw()
+  })
+})
