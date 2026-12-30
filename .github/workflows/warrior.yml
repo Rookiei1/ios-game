@@ -1,0 +1,31 @@
+name: Warrior iOS
+on:
+  push:
+    branches: [warrior, main]
+    paths: [Warrior/**, .github/workflows/warrior.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build Warrior for iPhone Simulator
+        working-directory: Warrior
+        run: |
+          set -eu
+          xcodebuild -project Warrior.xcodeproj -scheme Warrior -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Warrior.app"
+          for file in index.html art.js game.js; do
+            test -s "$app/$file"
+          done
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Warrior-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Warrior-simulator
+          path: ${{ runner.temp }}/Warrior-simulator.zip
+          if-no-files-found: error

@@ -1,0 +1,401 @@
+'use strict'
+
+const ui = id => document.getElementById(id)
+const touch = navigator.maxTouchPoints > 0
+const keys = new Set()
+const waves = [12, 18, 10]
+const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y)
+const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v))
+const background = document.createElement('canvas')
+let mode = 'title'
+let game
+let stick
+let lastFrame = 0
+let audio
+
+function tone(frequency,duration,volume) {
+  if (!audio) return
+  const oscillator = audio.createOscillator()
+  const gain = audio.createGain()
+  const now = audio.currentTime
+  oscillator.type = 'triangle'
+  oscillator.frequency.setValueAtTime(frequency,now)
+  oscillator.frequency.exponentialRampToValueAtTime(45,now+duration)
+  gain.gain.setValueAtTime(volume,now)
+  gain.gain.exponentialRampToValueAtTime(.001,now+duration)
+  oscillator.connect(gain).connect(audio.destination)
+  oscillator.start(now)
+  oscillator.stop(now+duration)
+}
+
+function resetInput() {
+  keys.clear()
+  stick = null
+  ui('stick').hidden = true
+}
+
+function showTitle() {
+  mode = 'title'
+  resetInput()
+  ui('overlay').hidden = ui('hud').hidden = ui('pulse').hidden = ui('status').hidden = true
+  ui('menu').hidden = false
+  ui('hint').textContent = touch ? '拖动移动 · 自动射击 · 点击脉冲' : 'WASD / 方向键移动 · 自动射击 · 空格释放脉冲'
+  canvas.width = 480
+  canvas.height = 270
+  cover()
+}
+
+function start() {
+  if (!audio && window.AudioContext) audio = new AudioContext()
+  audio?.resume()
+  canvas.width = background.width = 640
+  canvas.height = background.height = 360
+  arena()
+  background.getContext('2d').drawImage(canvas,0,0)
+  const squad = [cyan,yellow,'#ff9956'].map((accent,i) => ({
+    x:320-i*28, y:202+[0,-32,32][i], accent, dir:1, reload:0, step:0
+  }))
+  game = {
+    squad, player:squad[0], hp:100, immunity:0, cooldown:0, pulse:0,
+    wave:0, spawned:0, spawnDelay:0, kills:0, time:0,
+    enemies:[], bullets:[], sparks:[], kits:[], notice:0, message:''
+  }
+  ui('menu').hidden = true
+  ui('hud').hidden = ui('pulse').hidden = false
+  nextWave()
+  resume()
+  draw()
+}
+
+function nextWave() {
+  game.wave++
+  game.spawned = 0
+  game.spawnDelay = .75
+  game.notice = 1.6
+  game.message = ['','尸群来袭','感染者增援','巨兽入侵'][game.wave]
+  if (game.wave>1) game.hp = Math.min(100,game.hp+15)
+}
+
+function resume() {
+  mode = 'playing'
+  ui('overlay').hidden = true
+  resetInput()
+  lastFrame = performance.now()
+}
+
+function stop(result) {
+  if (mode !== 'playing') return
+  mode = result
+  resetInput()
+  ui('result').textContent = {paused:'战斗暂停',won:'第七区守住了！',lost:'机体损毁'}[mode]
+  ui('stats').textContent = '第 '+game.wave+' 波　·　击败 '+game.kills+' 个敌人'
+  ui('again').textContent = mode==='paused' ? '继续战斗' : '再战一次'
+  ui('overlay').hidden = false
+}
+
+function spawn() {
+  const boss = game.wave===3 && game.spawned===0
+  const fast = !boss && game.wave>1 && game.spawned%3===1
+  const bossX = game.player.x<320 ? 585 : 55
+  const x = boss ? bossX : Math.random()<.5 ? 9 : 631
+  const hp = boss ? 180 : fast ? 5 : 9
+  game.enemies.push({
+    x, y:boss ? 200 : 110+Math.random()*216,
+    boss, fast, hp, maxHp:hp, speed:boss ? 31 : fast ? 78 : 45+game.wave*5,
+    radius:boss ? 29 : 10, dir:x<320?1:-1, flash:0, warning:0, dash:0, charge:3
+  })
+  game.spawned++
+  game.spawnDelay = [0,.9,.63,.95][game.wave]
+}
+
+function burst(x,y,color,count) {
+  for (let i=0;i<count;i++) {
+    const angle = Math.random()*Math.PI*2
+    const speed = 40+Math.random()*150
+    game.sparks.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,color,life:.2+Math.random()*.3})
+  }
+}
+
+function hit(enemy,damage) {
+  enemy.hp -= damage
+  enemy.flash = .08
+  if (enemy.hp>0) return
+  game.kills++
+  burst(enemy.x,enemy.y-16,enemy.boss?pink:lime,enemy.boss?65:14)
+  tone(130,.18,.065)
+  if (!enemy.boss && game.kills%6===0) game.kits.push({x:enemy.x,y:enemy.y})
+}
+
+function pulse() {
+  if (mode!=='playing' || game.cooldown>0) return
+  game.cooldown = 7
+  game.pulse = .42
+  game.immunity = Math.max(.55,game.immunity)
+  const player = game.player
+  for (const enemy of game.enemies) {
+    if (enemy.hp<=0 || distance(enemy,player)>132) continue
+    hit(enemy,enemy.boss?28:12)
+    enemy.dash = enemy.warning = 0
+    enemy.charge = 3
+  }
+  tone(430,.45,.1)
+}
+
+function moveSquad(dt) {
+  const player = game.player
+  const right = keys.has('ArrowRight') || keys.has('KeyD')
+  const left = keys.has('ArrowLeft') || keys.has('KeyA')
+  const down = keys.has('ArrowDown') || keys.has('KeyS')
+  const up = keys.has('ArrowUp') || keys.has('KeyW')
+  const dx = stick ? stick.dx : Number(right)-Number(left)
+  const dy = stick ? stick.dy : Number(down)-Number(up)
+  const length = Math.max(1,Math.hypot(dx,dy))
+  player.x = clamp(player.x+dx/length*140*dt,20,620)
+  player.y = clamp(player.y+dy/length*140*dt,102,336)
+  player.step = dx || dy ? Math.sin(game.time*22)*1.6 : 0
+  for (let i=1;i<game.squad.length;i++) {
+    const bot = game.squad[i]
+    const x = clamp(player.x-31*player.dir,18,622)
+    const y = clamp(player.y+(i===1?-34:34),90,340)
+    bot.x += (x-bot.x)*dt*5
+    bot.y += (y-bot.y)*dt*5
+    bot.step = Math.sin(game.time*16+i)
+  }
+  game.kits = game.kits.filter(kit=>{
+    if (distance(kit,player)>24 || game.hp>=100) return true
+    game.hp = Math.min(100,game.hp+20)
+    tone(710,.15,.06)
+    return false
+  })
+}
+
+function fire(bot,dt) {
+  bot.reload -= dt
+  let target
+  let range = bot===game.player ? 250 : 185
+  for (const enemy of game.enemies) {
+    const d = distance(bot,enemy)
+    if (enemy.hp>0 && d<range) {
+      target = enemy
+      range = d
+    }
+  }
+  if (!target) return
+  bot.dir = target.x>=bot.x ? 1 : -1
+  if (bot.reload>0) return
+  const angle = Math.atan2(target.y-bot.y,target.x-bot.x)
+  const vx = Math.cos(angle)*410
+  const vy = Math.sin(angle)*410
+  const leader = bot===game.player
+  game.bullets.push({x:bot.x,y:bot.y,vx,vy,life:.68,color:bot.accent,damage:leader?3:2})
+  bot.reload = leader ? .19 : .45
+  if (leader) tone(310,.08,.03)
+}
+
+function moveEnemy(enemy,dt) {
+  const player = game.player
+  const d = distance(enemy,player)
+  const angle = Math.atan2(player.y-enemy.y,player.x-enemy.x)
+  if (enemy.warning>0) {
+    enemy.warning -= dt
+    if (enemy.warning<=0) enemy.dash = .66
+  } else if (enemy.dash>0) {
+    enemy.dash -= dt
+    enemy.x += Math.cos(enemy.aim)*360*dt
+    enemy.y += Math.sin(enemy.aim)*360*dt
+  } else {
+    enemy.dir = player.x>enemy.x ? 1 : -1
+    enemy.charge -= dt
+    if (enemy.boss && enemy.charge<=0) {
+      enemy.warning = 1
+      enemy.charge = 3.6
+      enemy.aim = angle
+    } else if (d>enemy.radius) {
+      enemy.x += Math.cos(angle)*enemy.speed*dt
+      enemy.y += Math.sin(angle)*enemy.speed*dt
+    }
+  }
+  enemy.x = clamp(enemy.x,8,632)
+  enemy.y = clamp(enemy.y,105,338)
+  enemy.flash -= dt
+  if (distance(enemy,player)<enemy.radius+9 && game.immunity<=0) {
+    game.hp = Math.max(0,game.hp-(enemy.boss?26:enemy.fast?12:16))
+    game.immunity = .94
+    burst(player.x,player.y-18,pink,16)
+    tone(110,.25,.09)
+  }
+}
+
+function update(dt) {
+  game.time += dt
+  game.immunity -= dt
+  game.cooldown = Math.max(0,game.cooldown-dt)
+  game.pulse -= dt
+  game.notice -= dt
+  game.spawnDelay -= dt
+  const total = waves[game.wave-1]
+  if (game.spawned<total && game.spawnDelay<=0) spawn()
+  moveSquad(dt)
+  for (const bot of game.squad) fire(bot,dt)
+  for (const bullet of game.bullets) {
+    bullet.x += bullet.vx*dt
+    bullet.y += bullet.vy*dt
+    bullet.life -= dt
+    const enemy = game.enemies.find(e=>e.hp>0 && distance(e,bullet)<e.radius+4)
+    if (enemy) {
+      hit(enemy,bullet.damage)
+      bullet.life = 0
+    }
+  }
+  game.bullets = game.bullets.filter(b=>b.life>0)
+  game.enemies = game.enemies.filter(e=>e.hp>0)
+  for (const enemy of game.enemies) moveEnemy(enemy,dt)
+  for (const spark of game.sparks) {
+    spark.life -= dt
+    spark.x += spark.vx*dt
+    spark.y += spark.vy*dt
+  }
+  game.sparks = game.sparks.filter(s=>s.life>0)
+  if (game.hp<=0) stop('lost')
+  else if (game.spawned===total && !game.enemies.length) {
+    if (game.wave===waves.length) stop('won')
+    else nextWave()
+  }
+}
+
+function setText(id,value) {
+  const element = ui(id)
+  if (element.textContent!==String(value)) element.textContent = value
+}
+
+function draw() {
+  ctx.drawImage(background,0,0)
+  for (const kit of game.kits) {
+    box(kit.x-7,kit.y-11,14,12,ink)
+    box(kit.x-5,kit.y-9,10,8,'#32da99')
+    box(kit.x-3,kit.y-6,6,2,'white')
+    box(kit.x-1,kit.y-8,2,6,'white')
+  }
+  for (const enemy of game.enemies) {
+    if (enemy.warning<=0) continue
+    ctx.save()
+    ctx.translate(enemy.x,enemy.y)
+    ctx.rotate(enemy.aim)
+    box(0,-31,238,62,'#ff23595c')
+    box(0,-31,238,2,pink)
+    box(0,29,238,2,pink)
+    for (let x=30;x<230;x+=38) poly(pink,x,-8,x+10,0,x,8)
+    ctx.restore()
+  }
+  const units = [...game.squad,...game.enemies].sort((a,b)=>a.y-b.y)
+  for (const unit of units) {
+    const {x,y,dir} = unit
+    const radius = unit.boss?28:12
+    ctx.beginPath()
+    ctx.ellipse(x,y,radius,radius*.35,0,0,Math.PI*2)
+    ctx.fillStyle = '#070a1d99'
+    ctx.fill()
+    if (unit.accent) {
+      const leader = unit===game.player
+      if (leader) {
+        poly(cyan,x-5,y-49,x+5,y-49,x,y-43)
+        glow(x,y,19,'#16eff944')
+      }
+      robot(x,y,leader?1.12:.9,dir,unit.accent,unit.step,leader && game.immunity>0 && Math.floor(game.time*12)%2===0)
+    } else if (unit.boss) {
+      monster(x,y,1.15,dir,unit.flash>0)
+      box(x-31,y-82,62,5,ink)
+      box(x-30,y-81,60*unit.hp/unit.maxHp,3,pink)
+    } else {
+      zombie(x,y,unit.fast ? .86 : 1,dir,Math.sin(game.time*9+x)*1.5,unit.flash>0)
+      if (unit.fast) box(x-4,y-27,8,2,pink)
+    }
+  }
+  for (const bullet of game.bullets) {
+    ctx.save()
+    ctx.translate(bullet.x,bullet.y-17)
+    ctx.rotate(Math.atan2(bullet.vy,bullet.vx))
+    box(-12,-2,15,4,bullet.color)
+    box(-8,-1,11,2,'white')
+    ctx.restore()
+  }
+  for (const s of game.sparks) box(s.x,s.y,3,3,s.color)
+  if (game.pulse>0) {
+    ctx.beginPath()
+    ctx.arc(game.player.x,game.player.y,132*(1-game.pulse/.42),0,Math.PI*2)
+    ctx.lineWidth = 5
+    ctx.strokeStyle = yellow
+    ctx.stroke()
+  }
+  setText('hp',game.hp)
+  ui('bar').style.width = game.hp+'%'
+  ui('bar').style.background = game.hp<35?pink:cyan
+  setText('round','第 '+game.wave+' / 3 波')
+  setText('kills','击败 '+game.kills)
+  ui('status').hidden = game.notice<=0
+  setText('status',game.message)
+  ui('pulse').classList.toggle('ready',game.cooldown<=0)
+  setText('pulse',game.cooldown>0 ? Math.ceil(game.cooldown)+' 秒' : '脉冲')
+}
+
+function frame(now) {
+  if (mode==='playing') {
+    let remaining = Math.min(.1,(now-lastFrame)/1000)
+    lastFrame = now
+    while (remaining>0 && mode==='playing') {
+      const dt = Math.min(remaining,1/60)
+      update(dt)
+      remaining -= dt
+    }
+    draw()
+  }
+  requestAnimationFrame(frame)
+}
+
+ui('start').onclick = start
+ui('again').onclick = ()=>mode==='paused'?resume():start()
+ui('home').onclick = showTitle
+ui('pause').onclick = ()=>stop('paused')
+ui('pulse').onpointerdown = pulse
+ui('pulse').onclick = pulse
+canvas.onpointerdown = event=>{
+  if (mode!=='playing' || stick) return
+  canvas.setPointerCapture(event.pointerId)
+  stick = {id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,dy:0}
+  ui('stick').style.left = stick.x+'px'
+  ui('stick').style.top = stick.y+'px'
+  ui('stick').hidden = false
+  ui('knob').style.transform = ''
+}
+canvas.onpointermove = event=>{
+  if (stick?.id!==event.pointerId) return
+  const dx = event.clientX-stick.x
+  const dy = event.clientY-stick.y
+  const length = Math.max(36,Math.hypot(dx,dy))
+  stick.dx = dx/length
+  stick.dy = dy/length
+  ui('knob').style.transform = 'translate('+stick.dx*30+'px,'+stick.dy*30+'px)'
+}
+canvas.onlostpointercapture = event=>{
+  if (stick?.id===event.pointerId) resetInput()
+}
+window.onkeydown = event=>{
+  if (event.repeat) return
+  if (event.code==='Space') {
+    event.preventDefault()
+    pulse()
+  } else if (event.code==='Escape') {
+    if (mode==='paused') resume()
+    else stop('paused')
+  } else if (event.code==='Enter' && mode==='title') {
+    start()
+  } else keys.add(event.code)
+}
+window.onkeyup = event=>keys.delete(event.code)
+window.onblur = ()=>stop('paused')
+document.onvisibilitychange = ()=>{ if (document.hidden) stop('paused') }
+matchMedia('(orientation:portrait)').addEventListener('change',event=>{
+  if (event.matches) stop('paused')
+})
+showTitle()
+requestAnimationFrame(frame)
