@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check all 1024 possible journeys
         run: |
           cat > "$RUNNER_TEMP/main.swift" <<'SWIFT'
@@ -37,18 +37,27 @@ jobs:
           precondition(endings.count == 32)
           print("All 32 endings reached")
           SWIFT
+          swiftc -parse Game/DoctorApp.swift
           swiftc Game/Story.swift Game/Endings.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
   simulator:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build native game
         run: |
           xcodebuild -project Doctor.xcodeproj -scheme Doctor -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
+      - name: Package the simulator app
+        run: |
+          ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Doctor.app" Doctor-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Doctor-simulator
+          path: Doctor-simulator.zip
+          if-no-files-found: error
       - name: Capture iPhone screenshots
         run: |
           set -eu
