@@ -217,7 +217,9 @@ struct GameView: View {
                         actionButton(tr("主线") + " · " + tr(progress.journey.current.chapter), selected: true) { screen = .story }
                     }
                     actionButton(tr(place.activity)) { screen = .activity }
-                    if progress.ready.contains(place) {
+                    if place == .shop && progress.petals >= 3 {
+                        actionButton(tr("用三片花瓣兑换 5 枚金币")) { progress.trade(); commit(); play("choice") }
+                    } else if progress.ready.contains(place) {
                         actionButton(tr("交付委托") + "  +5 ✦") { progress.turnIn(place); commit(); play("choice") }
                     } else if !progress.quests.contains(place) {
                         actionButton(tr("接取委托")) { progress.quests.insert(place); commit(); play("choice") }
