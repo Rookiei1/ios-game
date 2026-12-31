@@ -121,13 +121,13 @@ elif name == "Pomodoro":
     face = widgets[widgets.index("struct Countdown:"):widgets.index("@available(iOS 18.0, *)\nstruct TimerControl")]
     face = face[:face.index("private struct TimerWidget:")] + face[face.index("private struct WidgetFace:"):]
     face = face.replace("private struct WidgetFace:", "struct WidgetFace:").replace(".containerBackground(for: .widget) { skin.background }", ".padding().background(skin.background)")
+    face = face.replace("@Environment(\\.widgetFamily) private var family", "private let family: WidgetFamily = .systemMedium")
     Path("Pomodoro/WidgetPreview.swift").write_text("import SwiftUI\nimport WidgetKit\nimport AppIntents\n" + face)
     insert("Pomodoro/RootView.swift", "        FocusTimerView(store: store, page: $page)", """            .overlay {
                 if showWidgets {
                     VStack(spacing: 24) {
                         ForEach([false, true], id: \\.self) { stats in
                             WidgetFace(state: store.widgetSnapshot(), stats: stats)
-                                .environment(\\.widgetFamily, .systemMedium)
                                 .frame(width: 320, height: 160)
                                 .clipShape(RoundedRectangle(cornerRadius: 22))
                         }
