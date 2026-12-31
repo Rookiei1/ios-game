@@ -1,8 +1,8 @@
-name: iPhone trailer footage
+name: Pomodoro trailer footage
 on:
   push:
     branches: [promo-capture]
-    paths: [.github/workflows/record.yml]
+    paths: [trailer/record.py]
 permissions:
   contents: read
 jobs:
