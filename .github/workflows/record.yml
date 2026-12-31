@@ -2,7 +2,7 @@ name: iPhone trailer footage
 on:
   push:
     branches: [promo-capture]
-    paths: [trailer/record.py, .github/workflows/record.yml]
+    paths: [.github/workflows/record.yml]
 permissions:
   contents: read
 jobs:
@@ -13,18 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Doctor
-            repo: ios-game
-            revision: bf579fbe7db32e96796b209c37a84b6fd670b2ae
           - name: Warrior
             repo: ios-game
-            revision: cd37dda43a35cff00c88ff21b319a5a9640c5e35
+            revision: ba149184c82460facc4684cea6c35c7369b4b4a8
           - name: SuperMusic
             repo: SuperMusic
             revision: 48cb6cfe771ad88f7dd838d69d5dfe95462d34e3
-          - name: Pomodoro
-            repo: pomodoro
-            revision: a1df43ca7f3ebb7c07eae37912fcbef526db24fd
     steps:
       - uses: actions/checkout@v6
         with:
