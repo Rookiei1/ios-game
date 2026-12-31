@@ -1,0 +1,54 @@
+name: iPhone trailer footage
+on:
+  push:
+    branches: [promo-capture]
+    paths: [trailer/record.py, .github/workflows/record.yml]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-15-intel
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Doctor
+            repo: ios-game
+            revision: bf579fbe7db32e96796b209c37a84b6fd670b2ae
+          - name: Warrior
+            repo: ios-game
+            revision: cd37dda43a35cff00c88ff21b319a5a9640c5e35
+          - name: SuperMusic
+            repo: SuperMusic
+            revision: 48cb6cfe771ad88f7dd838d69d5dfe95462d34e3
+          - name: Pomodoro
+            repo: pomodoro
+            revision: a1df43ca7f3ebb7c07eae37912fcbef526db24fd
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: Rookiei1/${{ matrix.repo }}
+          ref: ${{ matrix.revision }}
+          path: source
+          persist-credentials: false
+      - name: Build and record the simulator
+        env:
+          APP: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+          if [[ "$APP" == Pomodoro ]]; then
+            command -v xcodegen || brew install xcodegen
+          fi
+          python3 -u trailer/record.py "$APP"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}-footage
+          path: footage/
+          compression-level: 0
+          if-no-files-found: error
