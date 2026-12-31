@@ -534,9 +534,9 @@ matchMedia('(orientation:portrait)').addEventListener('change',event=>{
 ready.then(()=>{
   showTitle()
   requestAnimationFrame(frame)
-  window.addEventListener('resize',()=>{
+  new ResizeObserver(()=>{
     fitCanvas()
     if (mode==='title') cover()
     if (mode==='paused' || mode==='lost') draw()
-  })
+  }).observe(canvas.parentElement)
 })

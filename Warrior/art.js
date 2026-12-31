@@ -17,8 +17,13 @@ const ready = Promise.all(['city','arena','robot','infected','beast'].map(name=>
 
 function fitCanvas() {
   const ratio = Math.min(3,window.devicePixelRatio || 1)
-  canvas.width = Math.round(canvas.clientWidth*ratio)
-  canvas.height = Math.round(canvas.clientHeight*ratio)
+  const bounds = canvas.parentElement.getBoundingClientRect()
+  if (!bounds.width || !bounds.height) return
+  const width = Math.round(bounds.width*ratio)
+  const height = Math.round(bounds.height*ratio)
+  if (canvas.width===width && canvas.height===height) return
+  canvas.width = width
+  canvas.height = height
   ctx.setTransform(canvas.width/640,0,0,canvas.height/360,0,0)
   ctx.imageSmoothingQuality = 'high'
 }
