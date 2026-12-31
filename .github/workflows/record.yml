@@ -2,7 +2,7 @@ name: iPhone trailer footage
 on:
   push:
     branches: [promo-capture]
-    paths: [trailer/record.py]
+    paths: [.github/workflows/record.yml]
 permissions:
   contents: read
 jobs:
