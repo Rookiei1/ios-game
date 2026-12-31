@@ -12,7 +12,7 @@ out.mkdir(exist_ok=True)
 os.chdir("source")
 root, bundle, scenes = {
     "Doctor": (".", "iosgame", {"create": 6, "town": 7, "shop": 5, "clinic": 5, "1": 5, "17": 5}),
-    "Warrior": ("Warrior", "warrior", {"battle": 52}),
+    "Warrior": ("Warrior", "warrior", {"battle": 84}),
     "SuperMusic": ("SuperMusic", "supermusic", {"player": 30}),
     "Pomodoro": (".", "pomodoro", {"focus": 26}),
 }[name]
@@ -67,6 +67,7 @@ elif name == "Warrior":
         if (boss.warning>0 || boss.dash>0) keys.add(game.player.y>220 ? 'KeyW' : 'KeyS')
       }""")
     insert("game.js", "  showTitle()\n  requestAnimationFrame(frame)", "  setTimeout(start, 2500)")
+    insert("game.js", "function frame(now) {", "  fitCanvas()")
     insert("game.js", "    if (mode!=='won') draw()", "    if (game.hp<=0) start()")
 elif name == "SuperMusic":
     run("python3", "-c", "import wave; w=wave.open('Drift.wav','wb');w.setparams((1,2,16000,0,'NONE',''));w.writeframes(bytes(16000*2*90));w.close()")
@@ -162,11 +163,12 @@ for scene, duration in scenes.items():
         args += ["preview=" + scene]
     if name == "Pomodoro":
         args += ["-PomodoroSeedSample"]
-    run("xcrun", "simctl", "launch", "--terminate-running-process", device, bundle, *args)
     video = out / (scene + ".mov")
     recording = subprocess.Popen(["xcrun", "simctl", "io", device, "recordVideo", "--codec=h264", str(video)])
     try:
-        time.sleep(duration)
+        time.sleep(8)
+        run("xcrun", "simctl", "launch", "--terminate-running-process", device, bundle, *args)
+        time.sleep(duration + 7)
     finally:
         recording.send_signal(signal.SIGINT)
         recording.wait(timeout=25)
