@@ -14,7 +14,7 @@ root, bundle, scenes = {
     "Doctor": (".", "iosgame", {"create": 6, "town": 7, "shop": 5, "clinic": 5, "1": 5, "17": 5}),
     "Warrior": ("Warrior", "warrior", {"battle": 84}),
     "SuperMusic": ("SuperMusic", "supermusic", {"player": 30}),
-    "Pomodoro": (".", "pomodoro", {"focus": 26}),
+    "Pomodoro": (".", "pomodoro", {"focus": 45}),
 }[name]
 os.chdir(root)
 bundle = "com.rookiei1." + bundle
@@ -102,6 +102,9 @@ elif name == "SuperMusic":
 elif name == "Pomodoro":
     insert("Pomodoro/RootView.swift", "        FocusTimerView(store: store, page: $page)", """            .task {
                 try? await Task.sleep(for: .seconds(2))
+                var settings = store.settings
+                settings.notificationsEnabled = false
+                store.updateSettings(settings)
                 store.start()
                 try? await Task.sleep(for: .seconds(4))
                 store.pause()
@@ -166,7 +169,7 @@ for scene, duration in scenes.items():
     video = out / (scene + ".mov")
     recording = subprocess.Popen(["xcrun", "simctl", "io", device, "recordVideo", "--codec=h264", str(video)])
     try:
-        time.sleep(8)
+        time.sleep(24)
         run("xcrun", "simctl", "launch", "--terminate-running-process", device, bundle, *args)
         time.sleep(duration + 7)
     finally:
