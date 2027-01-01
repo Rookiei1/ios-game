@@ -113,10 +113,10 @@ function cover() {
   box(0,0,640,360,shade)
 }
 
-function wings(x,y,t) {
+function wings(x,y,t,color) {
   ctx.save()
   ctx.translate(x,y-32)
-  glow(0,0,94,'#ffbe4366')
+  glow(0,0,94,color+'66')
   for (const side of [-1,1]) {
     ctx.save()
     ctx.scale(side,1)
@@ -124,7 +124,7 @@ function wings(x,y,t) {
     for (let i=0;i<7;i++) {
       const tip = 78-i*6
       const height = -45+i*10
-      poly('#ffb020',5,8,26,-18,tip,height,tip-12,height+15,16,15)
+      poly(color,5,8,26,-18,tip,height,tip-12,height+15,16,15)
       poly('#fffaca',6,6,22,-10,tip,height,tip-24,height+17,12,10)
     }
     ctx.restore()
@@ -132,8 +132,130 @@ function wings(x,y,t) {
   ctx.beginPath()
   ctx.ellipse(0,-29,14,4,0,0,Math.PI*2)
   ctx.lineWidth = 1.8
-  ctx.strokeStyle = '#ffeb88'
+  ctx.strokeStyle = color
   ctx.stroke()
+  ctx.restore()
+}
+
+function electricArc(x,y,tx,ty,color) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.moveTo(x,y)
+  const steps = Math.ceil(Math.hypot(tx-x,ty-y)/12)
+  for (let i=1;i<steps;i++) {
+    const jitter = Math.sin(i*13.1+game.time*32)*7
+    ctx.lineTo(x+(tx-x)*i/steps+jitter,y+(ty-y)*i/steps+jitter*.5)
+  }
+  ctx.lineTo(tx,ty)
+  ctx.strokeStyle = color
+  ctx.lineWidth = 6
+  ctx.shadowColor = color
+  ctx.shadowBlur = 12
+  ctx.stroke()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = '#f5ffff'
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawHazard(h) {
+  const lightning = h.kind==='lightning'
+  const color = lightning ? '#58eeff' : '#ff6545'
+  ctx.save()
+  ctx.translate(h.x,h.y)
+  const progress = 1-Math.max(0,h.time/h.delay)
+  ctx.globalAlpha = h.time>0 ? 1 : 1+h.time/.3
+  glow(0,0,h.radius*1.5,color+'77')
+  ctx.beginPath()
+  ctx.arc(0,0,h.radius,0,Math.PI*2)
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2.5
+  ctx.fillStyle = color+'33'
+  ctx.fill()
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(0,0,h.radius*progress,0,Math.PI*2)
+  ctx.strokeStyle = '#fff'
+  ctx.stroke()
+  if (lightning) {
+    poly('#eaffff',3,-16,-10,2,-2,2,-5,15,10,-4,2,-4)
+  } else {
+    for (let i=0;i<6;i++) {
+      ctx.rotate(Math.PI/3)
+      poly('#20101a',0,0,3,12,0,27,-3,13)
+    }
+    poly('#ffb576',-8,4,0,-9,8,4)
+  }
+  ctx.restore()
+}
+
+function specialEnemy(enemy) {
+  const {x,y,dir,burrow,flash} = enemy
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(dir,1)
+  const shell = flash>0?'#fff':burrow?'#9d4531':'#45658b'
+  const edge = burrow?'#ff955a':'#a8e6ff'
+  if (burrow) {
+    const step = Math.sin(game.time*18)*4
+    for (const side of [-1,1]) {
+      ctx.save()
+      ctx.scale(side,1)
+      poly(ink,0,-21,18,-30,31,-16+step,23,0,19,-13,6,-6)
+      poly(shell,2,-20,18,-27,26,-15+step,19,-18,6,-10)
+      poly(edge,7,-23,17,-34,17,-24)
+      ctx.restore()
+    }
+    poly(ink,-14,-12,-10,-30,0,-37,12,-26,14,-10,0,-2)
+    poly(shell,-10,-17,-7,-28,0,-31,8,-25,10,-13,0,-7)
+    poly('#fff5ae',-7,-18,9,-22,4,-16)
+  } else {
+    zombie(0,0,1.22,1,0,flash>0)
+    poly(ink,-20,-39,-10,-49,14,-46,23,-29,18,-9,-8,-7,-20,-19)
+    poly(shell,-18,-37,-9,-45,13,-41,19,-28,13,-13,-7,-11,-18,-22)
+    box(-13,-31,26,5,ink)
+    box(-8,-30,16,2,edge)
+    poly(edge,-12,-44,-18,-55,-5,-46)
+    poly(edge,10,-44,23,-53,18,-39)
+  }
+  box(-16,-60,32,4,ink)
+  box(-15,-59,30*enemy.hp/enemy.maxHp,2,edge)
+  ctx.restore()
+}
+
+function drawPower(x,y,arrival) {
+  const color = powerColor()
+  ctx.save()
+  if (game.form==='atom' && arrival>0) {
+    const radius = 650*(1-arrival)
+    glow(x,y,120+radius,'#ffe69ac9')
+    ctx.beginPath()
+    ctx.arc(x,y,radius,0,Math.PI*2)
+    ctx.strokeStyle = '#fff8ed'
+    ctx.lineWidth = 17
+    ctx.stroke()
+    box(0,0,640,360,'rgba(255,245,210,'+arrival*.65+')')
+  } else if (game.form==='demon' || game.form==='lucifer') {
+    ctx.translate(x,y-27)
+    for (const side of [-1,1]) {
+      ctx.save()
+      ctx.scale(side,1)
+      poly(color,12,-13,22,-44,12,-61,34,-44,24,-13)
+      ctx.restore()
+    }
+    if (game.form==='demon') {
+      ctx.beginPath()
+      ctx.arc(0,27,160,0,Math.PI*2)
+      ctx.lineWidth = 3
+      ctx.strokeStyle = color
+      ctx.stroke()
+    }
+  } else if (game.form==='storm') {
+    for (let i=0;i<6;i++) {
+      const angle = i*Math.PI/3+game.time*4
+      electricArc(x,y-20,x+Math.cos(angle)*75,y+Math.sin(angle)*65,color)
+    }
+  }
   ctx.restore()
 }
 

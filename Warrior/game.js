@@ -1,6 +1,5 @@
 'use strict'
 
-const ui = id => document.getElementById(id)
 const touch = navigator.maxTouchPoints > 0
 const keys = new Set()
 const stages = [
@@ -50,7 +49,9 @@ function syncMusic() {
   ui('music').setAttribute('aria-pressed',String(musicOn))
   ui('music').textContent = (musicOn?'♫ ':'♪ ')+musicLabel
   ui('music').hidden = mode==='playing' || mode==='won'
-  sound(musicOn && ['playing','won'].includes(mode) ? 'play' : 'pause')
+  ui('shopButton').hidden = mode==='playing' || mode==='won'
+  ui('shopButton').textContent = shopLabel+' · ◉ '+currency.format(gear.gold)
+  sound(musicOn && !document.hidden && (mode==='title' || mode==='won') ? 'play' : 'pause')
 }
 
 function saveProgress() {
@@ -97,12 +98,21 @@ function showTitle() {
   resetInput()
   hideCombat()
   ui('overlay').hidden = ui('finale').hidden = true
+  ui('shop').hidden = true
   ui('menu').hidden = false
   ui('language').hidden = false
   ui('hint').textContent = touch ? drag : keyboard
   ui('maxHp').textContent = number.format(100)
   fitCanvas()
   cover()
+}
+
+function addAllies() {
+  const player = game.player
+  while (game.squad.length<3+gear.allies) {
+    const i = game.squad.length
+    game.squad.push({x:player.x-55,y:player.y,accent:i===3?'#d18cff':'#77ffa0',dir:1,reload:0,step:0})
+  }
 }
 
 function start(stage=Number(ui('stage').value)) {
@@ -117,8 +127,10 @@ function start(stage=Number(ui('stage').value)) {
     squad, player:squad[0], hp:100, immunity:0, cooldown:0, pulse:0,
     stage, wave:0, spawned:0, spawnDelay:0, kills:0, time:0,
     power:0, divine:0, combo:0, chain:0, shake:0, hitFlash:0, bossFall:0, comboFlash:0,
-    enemies:[], bullets:[], sparks:[], kits:[], blasts:[], shots:[], notice:0, message:''
+    enemies:[], bullets:[], sparks:[], kits:[], blasts:[], shots:[], notice:0, message:'',
+    hazards:[], arcs:[], rewards:[], lightning:2.6, burrow:1.8, powerTick:0, form:'ascend'
   }
+  addAllies()
   ui('menu').hidden = ui('finale').hidden = true
   ui('language').hidden = true
   ui('hud').hidden = ui('pulse').hidden = ui('ascend').hidden = false
@@ -131,6 +143,9 @@ function start(stage=Number(ui('stage').value)) {
 function nextWave() {
   game.wave++
   game.spawned = 0
+  game.hazards.length = 0
+  game.lightning = 2.6
+  game.burrow = 1.8
   game.spawnDelay = .75
   game.notice = 1.6
   game.message = game.wave===1 ? stageLabel+' '+number.format(game.stage)+' · '+firstWave :
@@ -150,8 +165,11 @@ function resume() {
 function stop(result) {
   if (mode !== 'playing') return
   mode = result
+  saveGear()
   resetInput()
   if (result==='won') {
+    sound('reset')
+    syncMusic()
     hideCombat()
     endingTime = 0
     ui('finale').hidden = false
@@ -176,17 +194,18 @@ function spawn() {
     game.notice = 1.6
     tone(86,1,.15)
   }
-  const volatile = !boss && stage>=3 && index%5===2
-  const shooter = !boss && !volatile && stage>=4 && index%6===3
-  const fast = !boss && !volatile && !shooter && (game.wave>1 || stage>1) && index%(stage>1?2:3)===1
+  const armored = !boss && stage>=2 && index%7===5
+  const volatile = !boss && !armored && stage>=3 && index%5===2
+  const shooter = !boss && !armored && !volatile && stage>=4 && index%6===3
+  const fast = !boss && !armored && !volatile && !shooter && (game.wave>1 || stage>1) && index%(stage>1?2:3)===1
   const bossX = game.player.x<320 ? rightEdge : leftEdge
   const x = boss ? bossX : Math.random()<.5 ? leftEdge : rightEdge
-  const hp = boss ? (stage===6 ? 520 : stage===5 ? 380 : 410+stage*20) : fast ? 5 : shooter ? 12 : 9
+  const hp = boss ? (stage===6 ? 520 : stage===5 ? 380 : 410+stage*20) : armored ? 36 : fast ? 5 : shooter ? 12 : 9
   game.enemies.push({
     x, y:boss ? (index===12 ? 165 : 280) : 131+Math.random()*184,
-    boss, fast, volatile, shooter, hp, maxHp:hp,
-    speed:boss ? 31 : fast ? 78+stage*3 : 45+game.wave*5,
-    radius:boss ? 29 : 10, dir:x<320?1:-1, flash:0, warning:0, dash:0, charge:boss?3:1.5
+    boss, fast, volatile, shooter, armored, hp, maxHp:hp,
+    speed:boss ? 31 : armored ? 34 : fast ? 78+stage*3 : 45+game.wave*5,
+    radius:boss ? 29 : armored ? 18 : 10, dir:x<320?1:-1, flash:0, warning:0, dash:0, charge:boss?3:1.5
   })
   game.spawned++
   const interval = [0,.44,.23,.3][game.wave]
@@ -209,6 +228,10 @@ function hit(enemy,damage) {
   if (enemy.hp>0) return
   game.kills++
   game.combo++
+  const reward = (enemy.boss ? 1200 : enemy.armored || enemy.burrow ? 220 : 100)+Math.min(100,game.combo*5)
+  gear.gold += reward
+  game.rewards.push({x:enemy.x,y:enemy.y-34,amount:reward,life:.72})
+  if (game.rewards.length>9) game.rewards.shift()
   game.chain = 2.4
   if (game.combo%10===0) {
     game.cooldown = 0
@@ -221,7 +244,7 @@ function hit(enemy,damage) {
   if (game.divine<=0 && game.power<powerNeeded) {
     game.power++
     if (game.power===powerNeeded) {
-      game.message = readyLabel
+      game.message = gear.power==='ascend' ? readyLabel : items.find(item=>item.id===gear.power).name
       game.notice = 1.2
       tone(840,.36,.07)
     }
@@ -245,23 +268,139 @@ function hit(enemy,damage) {
   if (!enemy.boss && game.kills%6===0) game.kits.push({x:enemy.x,y:enemy.y})
 }
 
+const powers = {
+  ascend:{damage:105, color:yellow},
+  lucifer:{damage:150, color:'#bf7afa'},
+  demon:{damage:90, color:'#ff4a47'},
+  storm:{damage:65, color:'#57effe'},
+  atom:{damage:420, color:'#ffb36c'}
+}
+
+function powerColor() {
+  return powers[game.form].color
+}
+
+function arc(from,to,color) {
+  game.arcs.push({from:{x:from.x,y:from.y},to:{x:to.x,y:to.y},color,life:.18})
+}
+
+function chainBolt(origin) {
+  arc({x:origin.x-9,y:origin.y-38},origin,'#c084ff')
+  burst(origin.x,origin.y-20,'#ca8aff',12)
+  const struck = new Set([origin])
+  let from = origin
+  for (let i=0;i<3;i++) {
+    let next
+    let range = 110
+    for (const enemy of game.enemies) {
+      if (enemy.hp<=0 || struck.has(enemy)) continue
+      const d = distance(enemy,from)
+      if (d<range) {
+        next = enemy
+        range = d
+      }
+    }
+    if (!next) break
+    arc(from,next,'#c084ff')
+    hit(next,6)
+    struck.add(next)
+    from = next
+  }
+}
+
+function plasmaBlast(origin) {
+  game.blasts.push({x:origin.x,y:origin.y,life:.38,color:cyan})
+  for (const enemy of game.enemies) {
+    if (enemy!==origin && enemy.hp>0 && distance(enemy,origin)<90) hit(enemy,12)
+  }
+}
+
+function updatePower(dt) {
+  if (game.form==='ascend' || game.form==='atom') return
+  game.powerTick -= dt
+  if (game.powerTick>0) return
+  const demon = game.form==='demon'
+  const storm = game.form==='storm'
+  game.powerTick = storm ? .38 : .55
+  for (const enemy of game.enemies) {
+    if (enemy.hp<=0 || (demon && distance(enemy,game.player)>160)) continue
+    if (storm) arc({x:enemy.x,y:-10},enemy,powerColor())
+    else if (!demon) arc(game.player,enemy,powerColor())
+    hit(enemy,demon?42:storm?21:15)
+  }
+  if (demon) game.blasts.push({x:game.player.x,y:game.player.y,life:.38,color:powerColor()})
+}
+
+function warn(kind,x,y) {
+  const lightning = kind==='lightning'
+  const delay = lightning ? .94 : 1.12
+  game.hazards.push({kind,x,y,time:delay,delay,radius:lightning?39:34})
+}
+
+function updateHazards(dt) {
+  const player = game.player
+  game.lightning -= dt
+  game.burrow -= dt
+  const active = game.spawned<stages[game.stage-1].waves[game.wave-1] || game.enemies.length>0
+  if (active && game.divine<=0) {
+    if (game.lightning<=0) {
+      warn('lightning',player.x,player.y)
+      if (game.stage>=3) warn('lightning',clamp(player.x+(player.x<320?88:-88),leftEdge,rightEdge),player.y)
+      if (game.stage>=5) warn('lightning',player.x,clamp(player.y+(player.y<220?85:-85),133,315))
+      game.lightning = 5.6-game.stage*.45
+      tone(610,.26,.055)
+    }
+    if (game.burrow<=0) {
+      warn('burrow',player.x,player.y)
+      game.burrow = 7-game.stage*.5
+      tone(96,.4,.08)
+    }
+  }
+  for (const h of game.hazards) {
+    const previous = h.time
+    h.time -= dt
+    if (previous<=0 || h.time>0) continue
+    const lightning = h.kind==='lightning'
+    if (distance(h,player)<h.radius) hurt(lightning?28:20)
+    burst(h.x,h.y,lightning?cyan:'#f36a47',32)
+    game.shake = Math.max(game.shake,4)
+    if (lightning) {
+      arc({x:h.x,y:-10},h,cyan)
+      tone(145,.35,.12)
+    } else {
+      game.enemies.push({
+        x:h.x,y:h.y,burrow:true,hp:24,maxHp:24,radius:14,speed:65,
+        dir:player.x>h.x?1:-1,flash:0,warning:0,dash:0,charge:1.5
+      })
+    }
+  }
+  game.hazards = game.hazards.filter(h=>h.time>-.3)
+}
+
 function ascend() {
   if (mode!=='playing' || game.power<powerNeeded) return
   game.power = 0
   sound('impact')
   game.shots.length = 0
+  game.hazards.length = 0
+  game.form = gear.power
+  if (game.form==='atom') {
+    game.blasts.push({x:game.player.x,y:game.player.y,life:.38,color:'#fff0be'})
+    tone(60,1.1,.18)
+  }
+  game.powerTick = 0
   game.divine = powerDuration
   game.immunity = powerDuration
   game.hp = 100
   game.cooldown = 0
   game.shake = 8
-  game.message = divineLabel
+  game.message = game.form==='ascend' ? divineLabel : items.find(item=>item.id===game.form).name
   game.notice = 1.4
   const player = game.player
   burst(player.x,player.y-20,yellow,64)
   for (const enemy of game.enemies) {
     if (enemy.hp<=0) continue
-    hit(enemy,enemy.boss ? 105 : enemy.hp)
+    hit(enemy,enemy.boss ? powers[game.form].damage : enemy.hp)
     enemy.dash = enemy.warning = 0
     enemy.charge = 3
   }
@@ -274,6 +413,7 @@ function pulse() {
   game.cooldown = 7
   sound('impact')
   game.shots = game.shots.filter(shot=>distance(shot,game.player)>132)
+  game.hazards = game.hazards.filter(h=>h.kind==='lightning' || distance(h,game.player)>132)
   game.pulse = .42
   game.shake = 5
   burst(game.player.x,game.player.y-16,cyan,30)
@@ -302,8 +442,8 @@ function moveSquad(dt) {
   player.step = dx || dy ? Math.sin(game.time*22)*1.6 : 0
   for (let i=1;i<game.squad.length;i++) {
     const bot = game.squad[i]
-    const x = clamp(player.x-33*player.dir,leftEdge-12,rightEdge+12)
-    const y = clamp(player.y+(i===1?-42:42),108,323)
+    const x = clamp(player.x-(i>2?72:33)*player.dir,leftEdge-18,rightEdge+18)
+    const y = clamp(player.y+(i%2?-1:1)*(i>2?22:42),108,323)
     bot.x += (x-bot.x)*dt*5
     bot.y += (y-bot.y)*dt*5
     bot.step = Math.sin(game.time*16+i)
@@ -331,17 +471,19 @@ function fire(bot,dt) {
   bot.dir = target.x>=bot.x ? 1 : -1
   if (bot.reload>0) return
   const angle = Math.atan2(target.y-bot.y,target.x-bot.x)
-  const vx = Math.cos(angle)*410
-  const vy = Math.sin(angle)*410
   const leader = bot===game.player
   const boosted = game.divine>0
   const rapid = game.combo>=8
+  const weapon = leader ? gear.weapon : 'rifle'
+  const plasma = weapon==='plasma'
+  const bolt = weapon==='bolt'
+  const color = boosted ? powerColor() : bolt ? '#c080ff' : plasma ? '#46f2ff' : rapid ? '#ff9956' : bot.accent
   game.bullets.push({
-    x:bot.x,y:bot.y,vx,vy,life:boosted ? 2 : .68,
-    color:boosted ? yellow : rapid ? '#ff9956' : bot.accent,
-    damage:boosted ? 6 : leader ? 3 : 2, pierce:game.combo>=16, lastHit:null
+    x:bot.x,y:bot.y,vx:Math.cos(angle)*410,vy:Math.sin(angle)*410,life:boosted ? 2 : .68,
+    weapon,color,damage:plasma ? 15 : boosted ? 6 : bolt ? 5 : leader ? 3 : 2,
+    pierce:game.combo>=16 && !plasma, lastHit:null
   })
-  bot.reload = boosted ? .09 : (leader ? .16 : .36)*(rapid ? .65 : 1)
+  bot.reload = (plasma ? .42 : boosted ? .09 : leader ? .16 : .36)*(rapid ? .65 : 1)
   if (leader) tone(boosted?520:310,.08,.03)
 }
 
@@ -396,14 +538,17 @@ function moveEnemy(enemy,dt) {
   enemy.x = clamp(enemy.x,leftEdge,rightEdge)
   enemy.y = clamp(enemy.y,128,318)
   enemy.flash -= dt
-  if (distance(enemy,player)<enemy.radius+9) hurt(enemy.boss?26:enemy.fast?12:16)
+  if (distance(enemy,player)<enemy.radius+9) hurt(enemy.boss?26:enemy.armored?24:enemy.fast?12:16)
 }
 
 function update(dt) {
+  const previousSecond = Math.floor(game.time)
   game.time += dt
+  if (Math.floor(game.time)!==previousSecond && game.rewards.length) saveGear()
   game.bossFall = Math.max(0,game.bossFall-dt)
   if (game.bossFall>0) dt *= .3
   game.divine = Math.max(0,game.divine-dt)
+  if (game.divine>0) updatePower(dt)
   game.chain -= dt
   if (game.chain<=0) game.combo = 0
   game.shake = Math.max(0,game.shake-dt*26)
@@ -419,6 +564,7 @@ function update(dt) {
   const total = waves[game.wave-1]
   if (game.spawned<total && game.spawnDelay<=0) spawn()
   moveSquad(dt)
+  updateHazards(dt)
   for (const bot of game.squad) fire(bot,dt)
   for (const bullet of game.bullets) {
     bullet.x += bullet.vx*dt
@@ -428,6 +574,8 @@ function update(dt) {
     if (enemy) {
       burst(bullet.x,bullet.y-16,bullet.color,3)
       hit(enemy,bullet.damage)
+      if (bullet.weapon==='bolt') chainBolt(enemy)
+      if (bullet.weapon==='plasma') plasmaBlast(enemy)
       if (bullet.pierce) {
         bullet.pierce = false
         bullet.lastHit = enemy
@@ -447,6 +595,10 @@ function update(dt) {
     }
   }
   game.shots = game.shots.filter(shot=>shot.life>0)
+  for (const arc of game.arcs) arc.life -= dt
+  game.arcs = game.arcs.filter(arc=>arc.life>0)
+  for (const reward of game.rewards) reward.life -= dt
+  game.rewards = game.rewards.filter(reward=>reward.life>0)
   for (const blast of game.blasts) blast.life -= dt
   game.blasts = game.blasts.filter(blast=>blast.life>0)
   for (const spark of game.sparks) {
@@ -456,7 +608,8 @@ function update(dt) {
   }
   game.sparks = game.sparks.filter(s=>s.life>0)
   if (game.hp<=0) stop('lost')
-  else if (game.spawned===total && !game.enemies.length && game.bossFall<=0) {
+  else if (game.spawned===total && !game.enemies.length && game.bossFall<=0 && !game.hazards.some(h=>h.kind==='burrow' && h.time>0)) {
+    saveGear()
     if (game.wave<waves.length) nextWave()
     else if (game.stage===stages.length) stop('won')
     else {
@@ -496,10 +649,11 @@ function draw() {
   ctx.translate(Math.round((Math.random()-.5)*game.shake),Math.round((Math.random()-.5)*game.shake))
   if (divine) {
     box(0,0,640,360,'#34192555')
-    glow(heroX,heroY,190,'#f6ae2355')
+    glow(heroX,heroY,190,powerColor()+'66')
+    drawPower(heroX,heroY,arrival)
     if (arrival>0) {
       const width = arrival*48
-      box(heroX-width,0,2*width,heroY,'#ffb124aa')
+      box(heroX-width,0,2*width,heroY,powerColor()+'aa')
       box(heroX-width/2,0,width,heroY,'#fff6ccee')
       ctx.beginPath()
       ctx.arc(heroX,heroY,680*(1-arrival),0,Math.PI*2)
@@ -508,6 +662,7 @@ function draw() {
       ctx.stroke()
     }
   }
+  for (const hazard of game.hazards) drawHazard(hazard)
   for (const kit of game.kits) {
     box(kit.x-7,kit.y-11,14,12,ink)
     box(kit.x-5,kit.y-9,10,8,'#32da99')
@@ -531,13 +686,15 @@ function draw() {
     shadow(x,y,unit.boss ? 46 : 23)
     if (unit.accent) {
       const leader = unit===game.player
-      if (leader && divine) wings(x,y,game.time)
+      if (leader && divine) wings(x,y,game.time,powerColor())
       if (leader && !divine) {
         poly(cyan,x-5,y-65,x+5,y-65,x,y-59)
         glow(x,y,19,'#16eff944')
       }
       const flash = leader && game.immunity>0 && Math.floor(game.time*12)%2===0
       robot(x,y,leader?1.05:.85,dir,unit.accent,unit.step,flash,divine)
+    } else if (unit.burrow || unit.armored) {
+      specialEnemy(unit)
     } else if (unit.boss) {
       if (game.stage===stages.length && unit.hp<unit.maxHp/2) {
         glow(x,y-43,68,'#ff322088')
@@ -563,23 +720,33 @@ function draw() {
     ctx.save()
     ctx.translate(bullet.x,bullet.y-31)
     ctx.rotate(Math.atan2(bullet.vy,bullet.vx))
-    glow(0,0,8,bullet.color+'7a')
+    glow(0,0,bullet.weapon==='plasma'?18:8,bullet.color+'7a')
+    if (bullet.weapon==='plasma') box(-5,-5,10,10,'#d6fffe')
     poly(bullet.color,divine?-31:-18,0,-2,-2,4,0,-2,2)
     box(-8,-.6,11,1.2,'white')
     ctx.restore()
   }
+  for (const arc of game.arcs) electricArc(arc.from.x,arc.from.y-20,arc.to.x,arc.to.y-20,arc.color)
   for (const s of game.sparks) box(s.x,s.y,3,3,s.color)
+  for (const reward of game.rewards) {
+    ctx.globalAlpha = Math.min(1,reward.life*4)
+    ctx.font = 'bold 12px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ffdc62'
+    ctx.fillText('+'+number.format(reward.amount),reward.x,reward.y-(.72-reward.life)*48)
+  }
+  ctx.globalAlpha = 1
   for (const shot of game.shots) {
     glow(shot.x,shot.y-12,15,'#db78ffbb')
     box(shot.x-4,shot.y-16,8,8,'#fff0ff')
   }
   for (const blast of game.blasts) {
     const radius = 90*(1-blast.life/.38)
-    glow(blast.x,blast.y-14,radius+8,'#ff792488')
+    glow(blast.x,blast.y-14,radius+8,(blast.color||'#ff7924')+'88')
     ctx.beginPath()
     ctx.arc(blast.x,blast.y-14,radius,0,Math.PI*2)
     ctx.lineWidth = 3
-    ctx.strokeStyle = '#ffca7b'
+    ctx.strokeStyle = blast.color || '#ffca7b'
     ctx.stroke()
   }
   if (game.pulse>0) {
@@ -608,7 +775,9 @@ function draw() {
   ui('combo').style.transform = 'scale('+(1+game.comboFlash*.8)+')'
   ui('status').classList.toggle('divine',divine)
   ui('ascend').classList.toggle('ready',game.power===powerNeeded)
-  setText('ascend',divine ? number.format(Math.ceil(game.divine)) : game.power===powerNeeded ? ascendLabel : '⚡ '+number.format(game.power)+' / '+number.format(powerNeeded))
+  ui('ascend').style.setProperty('--power-color',powers[gear.power].color)
+  setText('ascend',divine ? number.format(Math.ceil(game.divine)) : game.power===powerNeeded ? items.find(item=>item.id===gear.power).name : '⚡ '+number.format(game.power)+' / '+number.format(powerNeeded))
+  setText('gold','◉ '+currency.format(gear.gold))
   setText('hp',number.format(game.hp))
   ui('bar').style.width = game.hp+'%'
   ui('bar').style.background = game.hp<35?pink:cyan
@@ -683,6 +852,10 @@ canvas.onlostpointercapture = event=>{
 }
 window.onkeydown = event=>{
   if (event.repeat) return
+  if (!ui('shop').hidden) {
+    if (event.code==='Escape') closeShop()
+    return
+  }
   if (event.target===ui('stage') || event.target===ui('language')) return
   if (event.code==='Space') {
     event.preventDefault()
@@ -702,10 +875,16 @@ function background() {
   sound('pause')
 }
 window.onblur = background
-window.onfocus = ()=>{ if (mode==='won') syncMusic() }
+window.onfocus = syncMusic
+window.onpagehide = saveGear
+document.addEventListener('pointerdown',()=>{
+  if (mode==='title' && musicOn && soundtrack?.paused) syncMusic()
+},{passive:true})
 document.onvisibilitychange = ()=>{
-  if (document.hidden) background()
-  else if (mode==='won') syncMusic()
+  if (document.hidden) {
+    saveGear()
+    background()
+  } else syncMusic()
 }
 matchMedia('(orientation:portrait)').addEventListener('change',event=>{
   if (event.matches) stop('paused')

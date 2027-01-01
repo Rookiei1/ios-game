@@ -61,12 +61,18 @@ private final class BattleAudio: NSObject, WKScriptMessageHandler {
         }
         NotificationCenter.default.addObserver(self, selector: #selector(inactive(_:)),
             name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(active(_:)),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)),
             name: AVAudioSession.interruptionNotification, object: nil)
     }
 
     @objc private func inactive(_ note: Notification) {
-        pause()
+        music?.pause()
+    }
+
+    @objc private func active(_ note: Notification) {
+        if playing { music?.play() }
     }
 
     func pause() {
@@ -87,9 +93,9 @@ private final class BattleAudio: NSObject, WKScriptMessageHandler {
         guard message.frameInfo.isMainFrame, let command = message.body as? String else { return }
         switch command {
         case "play":
-            guard UIApplication.shared.applicationState == .active else { return }
             playing = true
             try? AVAudioSession.sharedInstance().setCategory(.ambient)
+            guard UIApplication.shared.applicationState == .active else { return }
             music?.play()
             impact.prepare()
         case "pause": pause()

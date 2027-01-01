@@ -4,7 +4,7 @@ The zombies have breached Sector 7. Fight alongside two squadmates through six s
 
 ## Play
 
-- Open `index.html` in a browser to play offline. Use the language picker on the title screen. The music button on the title and pause screens controls the soundtrack independently of combat effects.
+- Open `index.html` in a browser to play offline. Use the language picker on the title screen. Music plays on the title and victory screens. Combat uses effects only.
 - The authorized soundtrack is supplied privately at `Soundtrack/Warrior.mp3` for release builds.
 - For iPhone, open `Warrior.xcodeproj` in Xcode 15 or later. Select the Warrior scheme and an iPhone simulator running iOS 17 or later. For a physical device, select your team under Signing & Capabilities.
 
@@ -19,6 +19,10 @@ The zombies have breached Sector 7. Fight alongside two squadmates through six s
 - Your squad fires automatically at nearby enemies. Pulse clears nearby zombies and interrupts the beast's charge. It recharges in 7 seconds.
 - Collect a green cross to restore 20 HP. Each new wave restores 15 HP.
 - Red arrows mark the beast's charge path. Dodge sideways or use Pulse at close range.
+- Move out of blue lightning circles and orange cracks before they fill. Burrowers emerge at the marked position. Pulse can interrupt a burrower before it surfaces.
+- Kills pay 100 coins, armored enemies and burrowers pay 220, and bosses pay 1,200. The combo adds up to 100 more per kill.
+- Open the shop on the title, pause or defeat screen. Recruit up to two extra teammates. Choose one weapon and one power. Coins and purchases are stored locally.
+- Violet Bolt chains between enemies. Plasma Cannon deals splash damage. Lucifer strikes across the arena, Demon burns nearby enemies, Storm calls repeated lightning and Atom Bomb delivers a single heavy blast. All powers use the same six-kill charge.
 
 ## Internal TestFlight
 
