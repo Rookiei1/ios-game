@@ -4,6 +4,131 @@
     classes = {};
     objectVersion = 56;
     objects = {
+        000000000000000000000212 = {isa = PBXBuildFile; fileRef = 000000000000000000000112; };
+        000000000000000000000112 = {isa = PBXVariantGroup; children = (
+            000000000000000000000400,
+            000000000000000000000401,
+            000000000000000000000402,
+            000000000000000000000403,
+            000000000000000000000404,
+            000000000000000000000405,
+            000000000000000000000406,
+            000000000000000000000407,
+            000000000000000000000408,
+            000000000000000000000409,
+            000000000000000000000410,
+            000000000000000000000411,
+            000000000000000000000412,
+            000000000000000000000413,
+            000000000000000000000414,
+            000000000000000000000415,
+            000000000000000000000416,
+            000000000000000000000417,
+            000000000000000000000418,
+            000000000000000000000419,
+            000000000000000000000420,
+            000000000000000000000421,
+            000000000000000000000422,
+            000000000000000000000423,
+            000000000000000000000424,
+            000000000000000000000425,
+            000000000000000000000426,
+            000000000000000000000427,
+            000000000000000000000428,
+            000000000000000000000429,
+            000000000000000000000430,
+            000000000000000000000431,
+            000000000000000000000432,
+            000000000000000000000433,
+            000000000000000000000434,
+            000000000000000000000435,
+            000000000000000000000436,
+            000000000000000000000437,
+            000000000000000000000438,
+            000000000000000000000439,
+            000000000000000000000440,
+            000000000000000000000441,
+            000000000000000000000442,
+            000000000000000000000443,
+            000000000000000000000444,
+            000000000000000000000445,
+            000000000000000000000446,
+            000000000000000000000447,
+            000000000000000000000448,
+            000000000000000000000449,
+            000000000000000000000450,
+            000000000000000000000451,
+            000000000000000000000452,
+            000000000000000000000453,
+            000000000000000000000454,
+            000000000000000000000455,
+            000000000000000000000456,
+            000000000000000000000457,
+            000000000000000000000458,
+            000000000000000000000459,
+        ); name = InfoPlist.strings; sourceTree = "<group>"; };
+        000000000000000000000400 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000401 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000402 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000403 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000404 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000405 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "fr"; path = "fr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000406 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "de"; path = "de.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000407 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000408 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt"; path = "pt.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000409 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000410 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "it"; path = "it.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000411 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ru"; path = "ru.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000412 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ar"; path = "ar.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000413 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "he"; path = "he.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000414 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "nl"; path = "nl.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000415 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "da"; path = "da.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000416 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "sv"; path = "sv.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000417 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "nb"; path = "nb.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000418 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "fi"; path = "fi.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000419 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pl"; path = "pl.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000420 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "uk"; path = "uk.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000421 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "tr"; path = "tr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000422 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "id"; path = "id.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000423 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ms"; path = "ms.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000424 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "vi"; path = "vi.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000425 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "th"; path = "th.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000426 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "hi"; path = "hi.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000427 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "el"; path = "el.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000428 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "cs"; path = "cs.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000429 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "sk"; path = "sk.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000430 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "hu"; path = "hu.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000431 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ro"; path = "ro.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000432 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ca"; path = "ca.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000433 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "hr"; path = "hr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000434 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "sl"; path = "sl.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000435 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "bg"; path = "bg.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000436 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "kk"; path = "kk.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000437 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "lt"; path = "lt.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000438 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ur"; path = "ur.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000439 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "bn"; path = "bn.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000440 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "gu"; path = "gu.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000441 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "kn"; path = "kn.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000442 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ml"; path = "ml.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000443 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "mr"; path = "mr.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000444 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "or"; path = "or.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000445 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pa"; path = "pa.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000446 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ta"; path = "ta.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000447 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "te"; path = "te.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000448 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-GB"; path = "en-GB.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000449 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-AU"; path = "en-AU.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000450 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-CA"; path = "en-CA.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000451 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-IN"; path = "en-IN.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000452 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "fr-CA"; path = "fr-CA.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000453 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es-MX"; path = "es-MX.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000454 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es-US"; path = "es-US.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000455 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es-419"; path = "es-419.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000456 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-HK"; path = "zh-HK.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000457 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-TW"; path = "zh-TW.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000458 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant-HK"; path = "zh-Hant-HK.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000459 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant-TW"; path = "zh-Hant-TW.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+        000000000000000000000211 = {isa = PBXBuildFile; fileRef = 000000000000000000000111; };
+        000000000000000000000111 = {isa = PBXFileReference; lastKnownFileType = folder; path = Soundtrack; sourceTree = "<group>"; };
         000000000000000000000210 = {isa = PBXBuildFile; fileRef = 000000000000000000000110; };
         000000000000000000000110 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
         000000000000000000000200 = {isa = PBXBuildFile; fileRef = 000000000000000000000100; };
@@ -28,10 +153,10 @@
         000000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = art.js; sourceTree = "<group>"; };
         000000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Warrior.app; sourceTree = BUILT_PRODUCTS_DIR; };
         000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000003, 000000000000000000000004,); sourceTree = "<group>"; };
-        000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000100, 000000000000000000000101, 000000000000000000000102, 000000000000000000000104, 000000000000000000000105, 000000000000000000000106, 000000000000000000000107, 000000000000000000000108, 000000000000000000000109, 000000000000000000000110, 000000000000000000000103,); sourceTree = "<group>"; };
+        000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000100, 000000000000000000000101, 000000000000000000000102, 000000000000000000000104, 000000000000000000000105, 000000000000000000000106, 000000000000000000000107, 000000000000000000000108, 000000000000000000000109, 000000000000000000000110, 000000000000000000000111, 000000000000000000000112, 000000000000000000000103,); sourceTree = "<group>"; };
         000000000000000000000004 = {isa = PBXGroup; children = (000000000000000000000001,); name = Products; sourceTree = "<group>"; };
         000000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000200,); runOnlyForDeploymentPostprocessing = 0; };
-        000000000000000000000006 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000201, 000000000000000000000202, 000000000000000000000204, 000000000000000000000205, 000000000000000000000206, 000000000000000000000207, 000000000000000000000208, 000000000000000000000209, 000000000000000000000210, 000000000000000000000203,); runOnlyForDeploymentPostprocessing = 0; };
+        000000000000000000000006 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000201, 000000000000000000000202, 000000000000000000000204, 000000000000000000000205, 000000000000000000000206, 000000000000000000000207, 000000000000000000000208, 000000000000000000000209, 000000000000000000000210, 000000000000000000000211, 000000000000000000000212, 000000000000000000000203,); runOnlyForDeploymentPostprocessing = 0; };
         000000000000000000000007 = {
             isa = PBXNativeTarget;
             buildConfigurationList = 000000000000000000000010;
@@ -48,7 +173,7 @@
             buildConfigurationList = 000000000000000000000009;
             compatibilityVersion = "Xcode 14.0";
             developmentRegion = en;
-            knownRegions = ("en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es", "pt", "pt-BR", "it", "ru", "ar", "he", "nl", "da", "sv", "nb", "fi", "pl", "uk", "tr", "id", "ms", "vi", "th", "hi", "el", "cs", "sk", "hu", "ro", "ca", "hr", "sl", Base,);
+            knownRegions = ("en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es", "pt", "pt-BR", "it", "ru", "ar", "he", "nl", "da", "sv", "nb", "fi", "pl", "uk", "tr", "id", "ms", "vi", "th", "hi", "el", "cs", "sk", "hu", "ro", "ca", "hr", "sl", "bg", "kk", "lt", "ur", "bn", "gu", "kn", "ml", "mr", "or", "pa", "ta", "te", "en-GB", "en-AU", "en-CA", "en-IN", "fr-CA", "es-MX", "es-US", "es-419", "zh-HK", "zh-TW", "zh-Hant-HK", "zh-Hant-TW", Base,);
             mainGroup = 000000000000000000000002;
             productRefGroup = 000000000000000000000004;
             projectDirPath = "";
@@ -84,7 +209,7 @@
                 PRODUCT_NAME = Warrior;
                 TARGETED_DEVICE_FAMILY = 1;
                 MARKETING_VERSION = 1.0;
-                CURRENT_PROJECT_VERSION = 1;
+                CURRENT_PROJECT_VERSION = 2;
         }; };
         000000000000000000000014 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
                 CODE_SIGN_STYLE = Automatic;
@@ -99,7 +224,7 @@
                 PRODUCT_NAME = Warrior;
                 TARGETED_DEVICE_FAMILY = 1;
                 MARKETING_VERSION = 1.0;
-                CURRENT_PROJECT_VERSION = 1;
+                CURRENT_PROJECT_VERSION = 2;
         }; };
     };
     rootObject = 000000000000000000000008;

@@ -23,6 +23,10 @@ jobs:
           for file in index.html locale.js art.js game.js arena.svg beast.svg city.svg infected.svg robot.svg; do
             test -s "$app/$file"
           done
+          for locale in *.lproj; do
+            test -s "$app/$locale/InfoPlist.strings"
+          done
+          test ! -e "$app/Soundtrack/Warrior.mp3"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Warrior-simulator.zip"
       - uses: actions/upload-artifact@v4
         with:

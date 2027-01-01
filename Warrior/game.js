@@ -3,7 +3,14 @@
 const ui = id => document.getElementById(id)
 const touch = navigator.maxTouchPoints > 0
 const keys = new Set()
-const waves = [16, 28, 22]
+const stages = [
+  {waves:[16,28,22], tint:'#071327', accent:cyan},
+  {waves:[22,32,30], tint:'#552a11', accent:'#ffa459'},
+  {waves:[24,36,32], tint:'#143c2f', accent:lime},
+  {waves:[26,34,36], tint:'#281155', accent:'#b789ff'},
+  {waves:[32,40,34], tint:'#540b20', accent:pink},
+  {waves:[36,44,42], tint:'#623511', accent:yellow}
+]
 const powerNeeded = 6
 const powerDuration = 5
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y)
@@ -16,6 +23,42 @@ let stick
 let lastFrame = 0
 let audio
 let endingTime = 0
+let unlocked = 1
+let musicOn = true
+try {
+  unlocked = clamp(Math.floor(Number(localStorage.getItem('warrior.stage'))) || 1,1,stages.length)
+  musicOn = localStorage.getItem('warrior.music') !== 'off'
+} catch {}
+
+const bridge = window.webkit?.messageHandlers?.battle
+const soundtrack = bridge ? null : new Audio('Soundtrack/Warrior.mp3')
+if (soundtrack) {
+  soundtrack.loop = true
+  soundtrack.volume = .58
+}
+
+function sound(command) {
+  if (bridge) bridge.postMessage(command)
+  else if (command==='play') soundtrack.play().catch(()=>{})
+  else if (command!=='impact') {
+    soundtrack.pause()
+    if (command==='reset') soundtrack.currentTime = 0
+  }
+}
+
+function syncMusic() {
+  ui('music').setAttribute('aria-pressed',String(musicOn))
+  ui('music').textContent = (musicOn?'♫ ':'♪ ')+musicLabel
+  ui('music').hidden = mode==='playing' || mode==='won'
+  sound(musicOn && ['playing','won'].includes(mode) ? 'play' : 'pause')
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('warrior.stage',String(unlocked))
+    localStorage.setItem('warrior.music',musicOn?'on':'off')
+  } catch {}
+}
 
 function tone(frequency,duration,volume) {
   if (!audio) return
@@ -44,30 +87,40 @@ function hideCombat() {
 
 function showTitle() {
   mode = 'title'
+  sound('reset')
+  syncMusic()
+  const select = ui('stage')
+  select.replaceChildren()
+  for (let i=1;i<=unlocked;i++) select.add(new Option(stageLabel+' '+number.format(i),i))
+  select.value = unlocked
+  select.hidden = unlocked===1
   resetInput()
   hideCombat()
   ui('overlay').hidden = ui('finale').hidden = true
   ui('menu').hidden = false
+  ui('language').hidden = false
   ui('hint').textContent = touch ? drag : keyboard
   ui('maxHp').textContent = number.format(100)
   fitCanvas()
   cover()
 }
 
-function start() {
+function start(stage=Number(ui('stage').value)) {
   if (!audio && window.AudioContext) audio = new AudioContext()
   audio?.resume()
+  sound('reset')
   fitCanvas()
   const squad = [cyan,yellow,'#ff9956'].map((accent,i) => ({
     x:320-i*26, y:208+[0,-40,40][i], accent, dir:1, reload:0, step:0
   }))
   game = {
     squad, player:squad[0], hp:100, immunity:0, cooldown:0, pulse:0,
-    wave:0, spawned:0, spawnDelay:0, kills:0, time:0,
-    power:0, divine:0, combo:0, chain:0, shake:0, hitFlash:0, bossFall:0,
-    enemies:[], bullets:[], sparks:[], kits:[], notice:0, message:''
+    stage, wave:0, spawned:0, spawnDelay:0, kills:0, time:0,
+    power:0, divine:0, combo:0, chain:0, shake:0, hitFlash:0, bossFall:0, comboFlash:0,
+    enemies:[], bullets:[], sparks:[], kits:[], blasts:[], shots:[], notice:0, message:''
   }
   ui('menu').hidden = ui('finale').hidden = true
+  ui('language').hidden = true
   ui('hud').hidden = ui('pulse').hidden = ui('ascend').hidden = false
   tone(185,.48,.12)
   nextWave()
@@ -80,12 +133,15 @@ function nextWave() {
   game.spawned = 0
   game.spawnDelay = .75
   game.notice = 1.6
-  game.message = ['',firstWave,secondWave,thirdWave][game.wave]
+  game.message = game.wave===1 ? stageLabel+' '+number.format(game.stage)+' · '+firstWave :
+    game.wave===2 ? secondWave : game.stage===stages.length ? thirdWave : bossLabel
   if (game.wave>1) game.hp = Math.min(100,game.hp+15)
 }
 
 function resume() {
   mode = 'playing'
+  audio?.resume()
+  syncMusic()
   ui('overlay').hidden = true
   resetInput()
   lastFrame = performance.now()
@@ -103,33 +159,42 @@ function stop(result) {
     ui('finale').style.opacity = 0
     return
   }
+  syncMusic()
+  audio?.suspend()
   ui('result').textContent = mode==='paused' ? pauseLabel : destroyed
-  ui('stats').textContent = waveLabel+' '+number.format(game.wave)+' · '+killsLabel+' '+number.format(game.kills)
+  ui('stats').textContent = stageLabel+' '+number.format(game.stage)+' · '+waveLabel+' '+number.format(game.wave)+' · '+killsLabel+' '+number.format(game.kills)
   ui('again').textContent = mode==='paused' ? resumeLabel : replay
   ui('overlay').hidden = false
 }
 
 function spawn() {
-  const boss = game.wave===3 && game.spawned===12
+  const stage = game.stage
+  const index = game.spawned
+  const boss = game.wave===3 && (index===12 || (stage>=5 && index===20))
   if (boss) {
     game.message = bossLabel
     game.notice = 1.6
     tone(86,1,.15)
   }
-  const fast = !boss && game.wave>1 && game.spawned%3===1
+  const volatile = !boss && stage>=3 && index%5===2
+  const shooter = !boss && !volatile && stage>=4 && index%6===3
+  const fast = !boss && !volatile && !shooter && (game.wave>1 || stage>1) && index%(stage>1?2:3)===1
   const bossX = game.player.x<320 ? rightEdge : leftEdge
   const x = boss ? bossX : Math.random()<.5 ? leftEdge : rightEdge
-  const hp = boss ? 410 : fast ? 5 : 9
+  const hp = boss ? (stage===6 ? 520 : stage===5 ? 380 : 410+stage*20) : fast ? 5 : shooter ? 12 : 9
   game.enemies.push({
-    x, y:boss ? 200 : 131+Math.random()*184,
-    boss, fast, hp, maxHp:hp, speed:boss ? 31 : fast ? 78 : 45+game.wave*5,
-    radius:boss ? 29 : 10, dir:x<320?1:-1, flash:0, warning:0, dash:0, charge:3
+    x, y:boss ? (index===12 ? 165 : 280) : 131+Math.random()*184,
+    boss, fast, volatile, shooter, hp, maxHp:hp,
+    speed:boss ? 31 : fast ? 78+stage*3 : 45+game.wave*5,
+    radius:boss ? 29 : 10, dir:x<320?1:-1, flash:0, warning:0, dash:0, charge:boss?3:1.5
   })
   game.spawned++
-  game.spawnDelay = game.spawned%4===0 ? .9 : [0,.44,.23,.3][game.wave]
+  const interval = [0,.44,.23,.3][game.wave]
+  game.spawnDelay = stage>1 && game.spawned%8<3 ? .08 : game.spawned%4===0 ? .9 : interval
 }
 
 function burst(x,y,color,count) {
+  count = Math.min(count,480-game.sparks.length)
   for (let i=0;i<count;i++) {
     const angle = Math.random()*Math.PI*2
     const speed = 40+Math.random()*150
@@ -138,12 +203,20 @@ function burst(x,y,color,count) {
 }
 
 function hit(enemy,damage) {
+  if (enemy.hp<=0) return
   enemy.hp -= damage
   enemy.flash = .08
   if (enemy.hp>0) return
   game.kills++
   game.combo++
   game.chain = 2.4
+  if (game.combo%10===0) {
+    game.cooldown = 0
+    game.comboFlash = .42
+    game.shake = 6
+    sound('impact')
+    tone(740,.24,.07)
+  }
   game.shake = Math.max(game.shake,enemy.boss ? 9 : 1.8)
   if (game.divine<=0 && game.power<powerNeeded) {
     game.power++
@@ -158,15 +231,25 @@ function hit(enemy,damage) {
     game.lastStrike = {x:enemy.x,y:enemy.y-34}
     burst(enemy.x,enemy.y-34,yellow,90)
     tone(94,.8,.17)
+    sound('impact')
+  } else if (enemy.volatile) {
+    game.blasts.push({x:enemy.x,y:enemy.y,life:.38})
+    burst(enemy.x,enemy.y-16,'#ff803a',32)
+    tone(135,.3,.08)
+    for (const target of game.enemies) {
+      if (target.hp>0 && distance(enemy,target)<90) hit(target,target.boss?34:14)
+    }
   }
   burst(enemy.x,enemy.y-16,enemy.boss?pink:lime,enemy.boss?65:14)
-  tone(enemy.boss ? 95 : 150,.18,.065)
+  if (enemy.boss || game.kills%3===1) tone(enemy.boss ? 95 : 150,.18,.065)
   if (!enemy.boss && game.kills%6===0) game.kits.push({x:enemy.x,y:enemy.y})
 }
 
 function ascend() {
   if (mode!=='playing' || game.power<powerNeeded) return
   game.power = 0
+  sound('impact')
+  game.shots.length = 0
   game.divine = powerDuration
   game.immunity = powerDuration
   game.hp = 100
@@ -189,6 +272,8 @@ function ascend() {
 function pulse() {
   if (mode!=='playing' || game.cooldown>0) return
   game.cooldown = 7
+  sound('impact')
+  game.shots = game.shots.filter(shot=>distance(shot,game.player)>132)
   game.pulse = .42
   game.shake = 5
   burst(game.player.x,game.player.y-16,cyan,30)
@@ -250,12 +335,29 @@ function fire(bot,dt) {
   const vy = Math.sin(angle)*410
   const leader = bot===game.player
   const boosted = game.divine>0
+  const rapid = game.combo>=8
   game.bullets.push({
     x:bot.x,y:bot.y,vx,vy,life:boosted ? 2 : .68,
-    color:boosted ? yellow : bot.accent,damage:boosted ? 6 : leader ? 3 : 2
+    color:boosted ? yellow : rapid ? '#ff9956' : bot.accent,
+    damage:boosted ? 6 : leader ? 3 : 2, pierce:game.combo>=16, lastHit:null
   })
-  bot.reload = boosted ? .09 : leader ? .16 : .36
+  bot.reload = boosted ? .09 : (leader ? .16 : .36)*(rapid ? .65 : 1)
   if (leader) tone(boosted?520:310,.08,.03)
+}
+
+function hurt(amount) {
+  if (game.immunity>0) return
+  game.hp = Math.max(0,game.hp-amount)
+  game.immunity = .94
+  game.shake = 6
+  game.hitFlash = .22
+  game.combo = 0
+  burst(game.player.x,game.player.y-18,pink,16)
+  tone(110,.25,.09)
+}
+
+function shoot(enemy,angle) {
+  game.shots.push({x:enemy.x,y:enemy.y,vx:Math.cos(angle)*106,vy:Math.sin(angle)*106,life:4})
 }
 
 function moveEnemy(enemy,dt) {
@@ -266,6 +368,9 @@ function moveEnemy(enemy,dt) {
     enemy.warning -= dt
     if (enemy.warning<=0) {
       enemy.dash = .66
+      if (game.stage===stages.length && enemy.hp<enemy.maxHp/2) {
+        for (let i=0;i<8;i++) shoot(enemy,i*Math.PI/4)
+      }
       game.shake = 4
       tone(98,.4,.09)
     }
@@ -277,10 +382,13 @@ function moveEnemy(enemy,dt) {
     enemy.dir = player.x>enemy.x ? 1 : -1
     enemy.charge -= dt
     if (enemy.boss && enemy.charge<=0) {
-      enemy.warning = 1
-      enemy.charge = 3.6
+      enemy.warning = game.stage>=5 ? .8 : 1
+      enemy.charge = game.stage>=5 ? 2.7 : 3.6
       enemy.aim = angle
-    } else if (d>enemy.radius) {
+    } else if (enemy.shooter && d<200 && enemy.charge<=0) {
+      shoot(enemy,angle)
+      enemy.charge = 2.2
+    } else if (d>(enemy.shooter ? 145 : enemy.radius)) {
       enemy.x += Math.cos(angle)*enemy.speed*dt
       enemy.y += Math.sin(angle)*enemy.speed*dt
     }
@@ -288,15 +396,7 @@ function moveEnemy(enemy,dt) {
   enemy.x = clamp(enemy.x,leftEdge,rightEdge)
   enemy.y = clamp(enemy.y,128,318)
   enemy.flash -= dt
-  if (distance(enemy,player)<enemy.radius+9 && game.immunity<=0) {
-    game.hp = Math.max(0,game.hp-(enemy.boss?26:enemy.fast?12:16))
-    game.immunity = .94
-    game.shake = 6
-    game.hitFlash = .22
-    game.combo = 0
-    burst(player.x,player.y-18,pink,16)
-    tone(110,.25,.09)
-  }
+  if (distance(enemy,player)<enemy.radius+9) hurt(enemy.boss?26:enemy.fast?12:16)
 }
 
 function update(dt) {
@@ -308,12 +408,14 @@ function update(dt) {
   if (game.chain<=0) game.combo = 0
   game.shake = Math.max(0,game.shake-dt*26)
   game.hitFlash -= dt
+  game.comboFlash = Math.max(0,game.comboFlash-dt)
   if (game.divine>powerDuration-.55) dt *= .25
   game.immunity -= dt
   game.cooldown = Math.max(0,game.cooldown-dt)
   game.pulse -= dt
   game.notice -= dt
   game.spawnDelay -= dt
+  const waves = stages[game.stage-1].waves
   const total = waves[game.wave-1]
   if (game.spawned<total && game.spawnDelay<=0) spawn()
   moveSquad(dt)
@@ -322,16 +424,31 @@ function update(dt) {
     bullet.x += bullet.vx*dt
     bullet.y += bullet.vy*dt
     bullet.life -= dt
-    const enemy = game.enemies.find(e=>e.hp>0 && distance(e,bullet)<e.radius+4)
+    const enemy = game.enemies.find(e=>e.hp>0 && e!==bullet.lastHit && distance(e,bullet)<e.radius+4)
     if (enemy) {
       burst(bullet.x,bullet.y-16,bullet.color,3)
       hit(enemy,bullet.damage)
-      bullet.life = 0
+      if (bullet.pierce) {
+        bullet.pierce = false
+        bullet.lastHit = enemy
+      } else bullet.life = 0
     }
   }
   game.bullets = game.bullets.filter(b=>b.life>0)
   game.enemies = game.enemies.filter(e=>e.hp>0)
   for (const enemy of game.enemies) moveEnemy(enemy,dt)
+  for (const shot of game.shots) {
+    shot.x += shot.vx*dt
+    shot.y += shot.vy*dt
+    shot.life -= dt
+    if (distance(shot,game.player)<14) {
+      hurt(12)
+      shot.life = 0
+    }
+  }
+  game.shots = game.shots.filter(shot=>shot.life>0)
+  for (const blast of game.blasts) blast.life -= dt
+  game.blasts = game.blasts.filter(blast=>blast.life>0)
   for (const spark of game.sparks) {
     spark.life -= dt
     spark.x += spark.vx*dt
@@ -340,8 +457,22 @@ function update(dt) {
   game.sparks = game.sparks.filter(s=>s.life>0)
   if (game.hp<=0) stop('lost')
   else if (game.spawned===total && !game.enemies.length && game.bossFall<=0) {
-    if (game.wave===waves.length) stop('won')
-    else nextWave()
+    if (game.wave<waves.length) nextWave()
+    else if (game.stage===stages.length) stop('won')
+    else {
+      game.stage++
+      unlocked = Math.max(unlocked,game.stage)
+      saveProgress()
+      game.wave = 0
+      game.hp = 100
+      game.cooldown = 0
+      game.shots.length = game.kits.length = game.bullets.length = 0
+      nextWave()
+      game.spawnDelay = 1.5
+      game.blasts.push({x:game.player.x,y:game.player.y,life:.38})
+      burst(game.player.x,game.player.y-26,stages[game.stage-1].accent,72)
+      sound('impact')
+    }
   }
 }
 
@@ -355,6 +486,12 @@ function draw() {
   const divine = game.divine>0
   const arrival = Math.max(0,game.divine-powerDuration+.8)/.8
   ctx.drawImage(art.arena,0,0,640,360)
+  const stage = stages[game.stage-1]
+  if (game.stage>1) {
+    box(0,0,640,360,stage.tint+'55')
+    glow(320,64,205,stage.accent+'42')
+    for (let x=120;x<550;x+=80) box(x,104,42,2,stage.accent)
+  }
   ctx.save()
   ctx.translate(Math.round((Math.random()-.5)*game.shake),Math.round((Math.random()-.5)*game.shake))
   if (divine) {
@@ -402,12 +539,24 @@ function draw() {
       const flash = leader && game.immunity>0 && Math.floor(game.time*12)%2===0
       robot(x,y,leader?1.05:.85,dir,unit.accent,unit.step,flash,divine)
     } else if (unit.boss) {
+      if (game.stage===stages.length && unit.hp<unit.maxHp/2) {
+        glow(x,y-43,68,'#ff322088')
+        for (let i=0;i<8;i++) {
+          const angle = i*Math.PI/4+game.time
+          box(x+Math.cos(angle)*42,y-41+Math.sin(angle)*32,4,4,'#ffae47')
+        }
+      }
       monster(x,y,1.1,dir,unit.flash>0)
       box(x-31,y-97,62,5,ink)
       box(x-30,y-96,60*unit.hp/unit.maxHp,3,pink)
     } else {
       zombie(x,y,unit.fast ? .77 : .94,dir,Math.sin(game.time*9+x)*1.5,unit.flash>0)
       if (unit.fast) box(x-4,y-36,8,2,pink)
+      if (unit.volatile || unit.shooter) {
+        const color = unit.volatile ? '#ff803a' : '#bb87ff'
+        glow(x,y-23,22,color+'88')
+        poly(color,x,y-50,x+5,y-45,x,y-40,x-5,y-45)
+      }
     }
   }
   for (const bullet of game.bullets) {
@@ -420,6 +569,19 @@ function draw() {
     ctx.restore()
   }
   for (const s of game.sparks) box(s.x,s.y,3,3,s.color)
+  for (const shot of game.shots) {
+    glow(shot.x,shot.y-12,15,'#db78ffbb')
+    box(shot.x-4,shot.y-16,8,8,'#fff0ff')
+  }
+  for (const blast of game.blasts) {
+    const radius = 90*(1-blast.life/.38)
+    glow(blast.x,blast.y-14,radius+8,'#ff792488')
+    ctx.beginPath()
+    ctx.arc(blast.x,blast.y-14,radius,0,Math.PI*2)
+    ctx.lineWidth = 3
+    ctx.strokeStyle = '#ffca7b'
+    ctx.stroke()
+  }
   if (game.pulse>0) {
     ctx.beginPath()
     ctx.arc(game.player.x,game.player.y,132*(1-game.pulse/.42),0,Math.PI*2)
@@ -441,13 +603,16 @@ function draw() {
   if (game.hitFlash>0) box(0,0,640,360,'#ff21573d')
   ui('combo').hidden = game.combo<2
   setText('combo',number.format(game.combo)+'× '+comboLabel)
+  ui('combo').classList.toggle('rapid',game.combo>=8)
+  ui('combo').classList.toggle('piercing',game.combo>=16)
+  ui('combo').style.transform = 'scale('+(1+game.comboFlash*.8)+')'
   ui('status').classList.toggle('divine',divine)
   ui('ascend').classList.toggle('ready',game.power===powerNeeded)
   setText('ascend',divine ? number.format(Math.ceil(game.divine)) : game.power===powerNeeded ? ascendLabel : '⚡ '+number.format(game.power)+' / '+number.format(powerNeeded))
   setText('hp',number.format(game.hp))
   ui('bar').style.width = game.hp+'%'
   ui('bar').style.background = game.hp<35?pink:cyan
-  setText('round',waveLabel+' '+number.format(game.wave)+' / '+number.format(waves.length))
+  setText('round',stageLabel+' '+number.format(game.stage)+' · '+waveLabel+' '+number.format(game.wave)+' / '+number.format(stage.waves.length))
   setText('kills',killsLabel+' '+number.format(game.kills))
   ui('status').hidden = game.notice<=0
   setText('status',game.message)
@@ -481,11 +646,16 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 
-ui('start').onclick = start
-ui('replay').onclick = start
+ui('start').onclick = ()=>start()
+ui('replay').onclick = ()=>start(1)
+ui('music').onclick = ()=>{
+  musicOn = !musicOn
+  saveProgress()
+  syncMusic()
+}
 ui('ascend').onpointerdown = ascend
 ui('ascend').onclick = ascend
-ui('again').onclick = ()=>mode==='paused'?resume():start()
+ui('again').onclick = ()=>mode==='paused'?resume():start(game.stage)
 ui('home').onclick = showTitle
 ui('pause').onclick = ()=>stop('paused')
 ui('pulse').onpointerdown = pulse
@@ -513,6 +683,7 @@ canvas.onlostpointercapture = event=>{
 }
 window.onkeydown = event=>{
   if (event.repeat) return
+  if (event.target===ui('stage') || event.target===ui('language')) return
   if (event.code==='Space') {
     event.preventDefault()
     pulse()
@@ -526,8 +697,16 @@ window.onkeydown = event=>{
   } else keys.add(event.code)
 }
 window.onkeyup = event=>keys.delete(event.code)
-window.onblur = ()=>stop('paused')
-document.onvisibilitychange = ()=>{ if (document.hidden) stop('paused') }
+function background() {
+  stop('paused')
+  sound('pause')
+}
+window.onblur = background
+window.onfocus = ()=>{ if (mode==='won') syncMusic() }
+document.onvisibilitychange = ()=>{
+  if (document.hidden) background()
+  else if (mode==='won') syncMusic()
+}
 matchMedia('(orientation:portrait)').addEventListener('change',event=>{
   if (event.matches) stop('paused')
 })

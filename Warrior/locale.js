@@ -36,26 +36,101 @@ const translations = {
   ro: 'Viitorul a sosit|Apără sectorul 7 cu echipa ta.|Joacă|Trage pentru a te mișca · Atinge pentru puteri|WASD · Spațiu · E|Viață|Val|Eliminări|Pauză|Continuă|Unitate distrusă|Din nou|Meniu principal|Ține linia|Vine hoarda|Ultima luptă|Ucide bestia|Ascensiune gata|Mod divin|Ascensiune|Puls|Serie|Rotește dispozitivul',
   ca: 'El futur ja és aquí|Defensa el sector 7 amb el teu equip.|Juga|Arrossega per moure’t · Toca per atacar|WASD · Espai · E|Vida|Onada|Baixes|Pausa|Continua|Unitat destruïda|Torna a jugar|Menú principal|Mantén la línia|Arriba l’horda|Última batalla|Mata la bèstia|Ascensió preparada|Mode diví|Ascensió|Pols|Ratxa|Gira el dispositiu',
   hr: 'Budućnost je stigla|Brani sektor 7 sa svojim timom.|Igraj|Povuci za kretanje · Dodirni za moći|WASD · Razmak · E|Život|Val|Ubojstva|Pauza|Nastavi|Jedinica uništena|Igraj opet|Glavni izbornik|Drži liniju|Dolazi horda|Zadnja bitka|Ubij zvijer|Uspon spreman|Božanski način|Uspon|Puls|Niz|Okreni uređaj',
-  sl: 'Prihodnost je tu|Brani sektor 7 s svojo ekipo.|Igraj|Povleci za premik · Tapni za moči|WASD · Presledek · E|Življenje|Val|Uboji|Premor|Nadaljuj|Enota uničena|Igraj znova|Glavni meni|Drži črto|Horda prihaja|Zadnja bitka|Ubij zver|Vzpon pripravljen|Božanski način|Vzpon|Utrip|Niz|Obrni napravo'
+  sl: 'Prihodnost je tu|Brani sektor 7 s svojo ekipo.|Igraj|Povleci za premik · Tapni za moči|WASD · Presledek · E|Življenje|Val|Uboji|Premor|Nadaljuj|Enota uničena|Igraj znova|Glavni meni|Drži črto|Horda prihaja|Zadnja bitka|Ubij zver|Vzpon pripravljen|Božanski način|Vzpon|Utrip|Niz|Obrni napravo',
+  bg: 'Бъдещето е тук|Защити сектор 7 с отряда си.|Играй|Плъзни за движение · Докосни за умение|WASD · Интервал · E|Живот|Вълна|Победи|Пауза|Продължи|Роботът е унищожен|Пак|Меню|Удръж фронта|Ордата идва|Последна битка|Победи звяра|Възнесение готово|Божествена сила|Възход|Импулс|Серия|Завърти устройството',
+  kk: 'Болашақ келді|Жасағыңмен 7-секторды қорға.|Ойнау|Жылжу үшін сырғыт · Қабілет үшін түрт|WASD · Бос орын · E|Денсаулық|Толқын|Жеңіс|Үзіліс|Жалғастыру|Робот жойылды|Қайта ойнау|Басты мәзір|Шепті ұста|Жау жақындады|Соңғы шайқас|Құбыжықты жең|Күш дайын|Құдіретті күш|Қанат|Толқын|Серия|Құрылғыны көлденең бұр',
+  lt: 'Ateitis jau čia|Su būriu apgink 7 sektorių.|Žaisti|Brauk, kad judėtum · Liesk, kad pultum|WASD · Tarpas · E|Gyvybės|Banga|Nukauta|Pauzė|Tęsti|Robotas sunaikintas|Žaisti vėl|Meniu|Laikyk poziciją|Orda artėja|Paskutinė kova|Nugalėk žvėrį|Pakilimas paruoštas|Dieviška galia|Pakilti|Impulsas|Serija|Pasuk įrenginį',
+  ur: 'مستقبل آ چکا ہے|اپنے دستے کے ساتھ سیکٹر ۷ کا دفاع کرو۔|کھیلیں|چلنے کے لیے کھینچیں · طاقت کے لیے دبائیں|WASD · اسپیس · E|صحت|لہر|شکار|وقفہ|جاری رکھیں|روبوٹ تباہ ہو گیا|دوبارہ کھیلیں|مینو|محاذ سنبھالو|ہجوم آ رہا ہے|آخری جنگ|درندے کو شکست دو|عروج تیار ہے|الہی طاقت|عروج|لہر|سلسلہ|آلہ افقی کریں',
+  bn: 'ভবিষ্যৎ এসে গেছে|দল নিয়ে সেক্টর ৭ রক্ষা করো।|খেলুন|সরতে টানুন · শক্তি ব্যবহার করতে চাপ দিন|WASD · স্পেস · E|স্বাস্থ্য|ঢেউ|বধ|বিরতি|চালিয়ে যান|রোবট ধ্বংস হয়েছে|আবার খেলুন|মেনু|প্রতিরক্ষা ধরে রাখো|দল আসছে|শেষ লড়াই|দানবকে হারাও|শক্তি প্রস্তুত|দিব্য শক্তি|জাগরণ|তরঙ্গ|ধারা|ডিভাইস ঘোরান',
+  gu: 'ભવિષ્ય આવી ગયું|તમારી ટુકડી સાથે સેક્ટર ૭ બચાવો.|રમો|ચાલવા ખેંચો · શક્તિ માટે ટૅપ કરો|WASD · સ્પેસ · E|જીવન|તરંગ|માર્યા|વિરામ|ચાલુ રાખો|રોબોટ નાશ પામ્યો|ફરી રમો|મેનૂ|મોરચો જાળવો|ટોળું આવી રહ્યું છે|અંતિમ લડાઈ|દૈત્યને હરાવો|શક્તિ તૈયાર|દિવ્ય શક્તિ|જાગૃતિ|ધડાકો|શ્રેણી|ઉપકરણ ફેરવો',
+  kn: 'ಭವಿಷ್ಯ ಬಂದಿದೆ|ನಿಮ್ಮ ತಂಡದೊಂದಿಗೆ ವಲಯ ೭ ರಕ್ಷಿಸಿ.|ಆಟ ಆಡಿ|ಚಲಿಸಲು ಎಳೆಯಿರಿ · ಶಕ್ತಿಗೆ ತಟ್ಟಿ|WASD · ಸ್ಪೇಸ್ · E|ಆರೋಗ್ಯ|ಅಲೆ|ಹತ್ಯೆ|ವಿರಾಮ|ಮುಂದುವರಿಸಿ|ರೋಬೋಟ್ ನಾಶವಾಯಿತು|ಮತ್ತೆ ಆಡಿ|ಮೆನು|ಗಡಿಯನ್ನು ಕಾಯಿರಿ|ಗುಂಪು ಬರುತ್ತಿದೆ|ಅಂತಿಮ ಯುದ್ಧ|ದೈತ್ಯನನ್ನು ಸೋಲಿಸಿ|ಶಕ್ತಿ ಸಿದ್ಧ|ದೈವಿಕ ಶಕ್ತಿ|ಜಾಗೃತಿ|ಆಘಾತ|ಸರಣಿ|ಸಾಧನ ತಿರುಗಿಸಿ',
+  ml: 'ഭാവി എത്തി|സംഘത്തോടൊപ്പം മേഖല 7 സംരക്ഷിക്കുക.|കളിക്കുക|നീങ്ങാൻ വലിക്കുക · കഴിവിന് തൊടുക|WASD · സ്പേസ് · E|ജീവൻ|തിര|വീഴ്ത്തി|ഇടവേള|തുടരുക|റോബോട്ട് തകർന്നു|വീണ്ടും കളിക്കുക|മെനു|പ്രതിരോധിക്കുക|കൂട്ടം വരുന്നു|അവസാന പോരാട്ടം|മൃഗത്തെ തോൽപ്പിക്കുക|ശക്തി തയ്യാർ|ദിവ്യശക്തി|ഉണർവ്|തരംഗം|തുടർച്ച|ഉപകരണം തിരിക്കുക',
+  mr: 'भविष्य आले आहे|तुकडीसह विभाग ७ चे रक्षण करा.|खेळा|हलण्यासाठी ओढा · शक्तीसाठी टॅप करा|WASD · स्पेस · E|आरोग्य|लाट|पराभूत|विराम|पुढे चला|रोबोट नष्ट झाला|पुन्हा खेळा|मेनू|मोर्चा सांभाळा|जमाव येत आहे|अंतिम लढाई|राक्षसाला हरवा|शक्ती तयार|दैवी शक्ती|जागृती|लहर|मालिका|उपकरण फिरवा',
+  or: 'ଭବିଷ୍ୟତ ଆସିଛି|ଦଳ ସହିତ କ୍ଷେତ୍ର ୭ ରକ୍ଷା କରନ୍ତୁ।|ଖେଳନ୍ତୁ|ଚାଲିବାକୁ ଟାଣନ୍ତୁ · ଶକ୍ତି ପାଇଁ ଛୁଅନ୍ତୁ|WASD · ସ୍ପେସ୍ · E|ସ୍ୱାସ୍ଥ୍ୟ|ଲହରୀ|ବଧ|ବିରତି|ଆଗକୁ ବଢ଼ନ୍ତୁ|ରୋବଟ ନଷ୍ଟ ହେଲା|ପୁଣି ଖେଳନ୍ତୁ|ମେନୁ|ସୀମା ରକ୍ଷା କରନ୍ତୁ|ଦଳ ଆସୁଛି|ଶେଷ ଯୁଦ୍ଧ|ଦାନବକୁ ହରାନ୍ତୁ|ଶକ୍ତି ପ୍ରସ୍ତୁତ|ଦିବ୍ୟ ଶକ୍ତି|ଜାଗରଣ|ତରଙ୍ଗ|ଶୃଙ୍ଖଳା|ଉପକରଣ ବୁଲାନ୍ତୁ',
+  pa: 'ਭਵਿੱਖ ਆ ਗਿਆ ਹੈ|ਆਪਣੀ ਟੁਕੜੀ ਨਾਲ ਸੈਕਟਰ ੭ ਦੀ ਰੱਖਿਆ ਕਰੋ।|ਖੇਡੋ|ਚੱਲਣ ਲਈ ਖਿੱਚੋ · ਸ਼ਕਤੀ ਲਈ ਛੂਹੋ|WASD · ਸਪੇਸ · E|ਸਿਹਤ|ਲਹਿਰ|ਮਾਰੇ|ਵਿਰਾਮ|ਜਾਰੀ ਰੱਖੋ|ਰੋਬੋਟ ਤਬਾਹ ਹੋ ਗਿਆ|ਫਿਰ ਖੇਡੋ|ਮੀਨੂ|ਮੋਰਚਾ ਸੰਭਾਲੋ|ਭੀੜ ਆ ਰਹੀ ਹੈ|ਆਖਰੀ ਲੜਾਈ|ਦੈਂਤ ਨੂੰ ਹਰਾਓ|ਸ਼ਕਤੀ ਤਿਆਰ|ਦੈਵੀ ਸ਼ਕਤੀ|ਜਾਗਣਾ|ਝਟਕਾ|ਲੜੀ|ਡਿਵਾਈਸ ਘੁਮਾਓ',
+  ta: 'எதிர்காலம் வந்துவிட்டது|குழுவுடன் பகுதி 7 ஐக் காப்பாற்று.|விளையாடு|நகர இழு · சக்திக்குத் தட்டு|WASD · இடைவெளி · E|உயிர்|அலை|வீழ்த்தியவை|இடைநிறுத்து|தொடர்|ரோபோ அழிந்தது|மீண்டும் ஆடு|பட்டி|எல்லையைக் காப்பாற்று|கூட்டம் வருகிறது|இறுதிப் போர்|மிருகத்தை வெல்|சக்தி தயார்|தெய்வீக சக்தி|எழுச்சி|அதிர்வு|தொடர்|சாதனத்தைத் திருப்பு',
+  te: 'భవిష్యత్తు వచ్చింది|నీ బృందంతో 7వ ప్రాంతాన్ని కాపాడు.|ఆడు|కదలడానికి లాగు · శక్తికి తాకు|WASD · స్పేస్ · E|ఆరోగ్యం|అల|హతం|విరామం|కొనసాగించు|రోబో నాశనమైంది|మళ్లీ ఆడు|మెనూ|సరిహద్దును కాపాడు|గుంపు వస్తోంది|చివరి యుద్ధం|రాక్షసుడిని ఓడించు|శక్తి సిద్ధం|దైవ శక్తి|మేల్కొలుపు|తరంగం|పరంపర|పరికరాన్ని తిప్పు'
+}
+
+const controls = {
+  'en': 'Stage|Music',
+  'zh-Hans': '关卡|音乐',
+  'zh-Hant': '關卡|音樂',
+  'ja': 'ステージ|音楽',
+  'ko': '스테이지|음악',
+  'fr': 'Niveau|Musique',
+  'de': 'Stufe|Musik',
+  'es': 'Nivel|Música',
+  'pt': 'Nível|Música',
+  'pt-BR': 'Fase|Música',
+  'it': 'Livello|Musica',
+  'ru': 'Уровень|Музыка',
+  'ar': 'مرحلة|الموسيقى',
+  'he': 'שלב|מוזיקה',
+  'nl': 'Level|Muziek',
+  'da': 'Bane|Musik',
+  'sv': 'Bana|Musik',
+  'nb': 'Bane|Musikk',
+  'fi': 'Kenttä|Musiikki',
+  'pl': 'Poziom|Muzyka',
+  'uk': 'Рівень|Музика',
+  'tr': 'Bölüm|Müzik',
+  'id': 'Level|Musik',
+  'ms': 'Tahap|Muzik',
+  'vi': 'Màn|Nhạc',
+  'th': 'ด่าน|เพลง',
+  'hi': 'स्तर|संगीत',
+  'el': 'Πίστα|Μουσική',
+  'cs': 'Úroveň|Hudba',
+  'sk': 'Úroveň|Hudba',
+  'hu': 'Pálya|Zene',
+  'ro': 'Nivel|Muzică',
+  'ca': 'Nivell|Música',
+  'hr': 'Razina|Glazba',
+  'sl': 'Stopnja|Glasba',
+  'bg': 'Ниво|Музика',
+  'kk': 'Деңгей|Музыка',
+  'lt': 'Lygis|Muzika',
+  'ur': 'مرحلہ|موسیقی',
+  'bn': 'ধাপ|সংগীত',
+  'gu': 'સ્તર|સંગીત',
+  'kn': 'ಹಂತ|ಸಂಗೀತ',
+  'ml': 'ഘട്ടം|സംഗീതം',
+  'mr': 'स्तर|संगीत',
+  'or': 'ସ୍ତର|ସଙ୍ଗୀତ',
+  'pa': 'ਪੱਧਰ|ਸੰਗੀਤ',
+  'ta': 'நிலை|இசை',
+  'te': 'స్థాయి|సంగీతం'
 }
 
 function getLanguage() {
-  const language = (window.deviceLanguage || navigator.language || 'en').replaceAll('_','-')
-  const base = language.split('-')[0]
-  if (base==='zh') return /Hant|TW|HK|MO/i.test(language) ? 'zh-Hant' : 'zh-Hans'
-  if (base==='pt' && !/^pt-PT\b/i.test(language)) return 'pt-BR'
+  let choice
+  try { choice = localStorage.getItem('warrior.language') } catch {}
+  if (choice && Object.hasOwn(translations,choice)) return choice
+  const locale = (window.deviceLanguage || navigator.language || 'en').replaceAll('_','-')
+  const base = locale.split('-')[0].toLowerCase()
+  if (base==='zh') return /Hant|TW|HK|MO/i.test(locale) ? 'zh-Hant' : 'zh-Hans'
+  if (base==='pt') return /^pt-PT\b/i.test(locale) ? 'pt' : 'pt-BR'
   if (base==='no' || base==='nn') return 'nb'
-  return translations[base] ? base : 'en'
+  if (base==='es' && !/^es-ES\b/i.test(locale)) return 'es-MX'
+  if (base==='fr' && /^fr-CA\b/i.test(locale)) return 'fr-CA'
+  return Object.hasOwn(translations,base) ? base : 'en'
 }
 
+translations['es-MX'] = translations.es.replace('Arrastra para moverte','Desliza para moverte').replace('Rejugar','Volver a jugar')
+translations['fr-CA'] = translations.fr.replace('escouade','équipe')
+controls['fr-CA'] = controls.fr
+controls['es-MX'] = controls.es
 const language = getLanguage()
+const [stageLabel,musicLabel] = controls[language].split('|')
 const [ending,mission,play,drag,keyboard,health,waveLabel,killsLabel,pauseLabel,resumeLabel,
   destroyed,replay,homeLabel,firstWave,secondWave,thirdWave,bossLabel,readyLabel,divineLabel,
   ascendLabel,pulseLabel,comboLabel,rotate] = translations[language].split('|')
-const number = new Intl.NumberFormat(language)
+const number = new Intl.NumberFormat(language, {useGrouping:false})
 document.documentElement.lang = language
 document.documentElement.dir = ['ar','he','ur'].includes(language) ? 'rtl' : 'ltr'
-document.querySelector('#menu').dir = 'ltr'
+document.querySelector('#world').setAttribute('aria-label',mission)
+document.querySelector('#stage').setAttribute('aria-label',stageLabel)
 document.querySelector('#ending').textContent = ending
 document.querySelector('#mission').textContent = mission
 document.querySelector('#start').textContent = play+' ▶'
@@ -64,3 +139,19 @@ document.querySelector('#replay').textContent = replay+' ▶'
 document.querySelector('#home').textContent = homeLabel
 document.querySelector('#healthLabel').textContent = health
 document.querySelector('#rotateLabel').textContent = rotate
+
+
+const languageMenu = document.querySelector('#language')
+const choices = Object.keys(translations).map(code=>{
+  const name = new Intl.DisplayNames([code],{type:'language'}).of(code)
+  return new Option(name,code)
+})
+choices.sort((a,b)=>a.text.localeCompare(b.text,language))
+languageMenu.replaceChildren(...choices)
+languageMenu.value = language
+languageMenu.setAttribute('aria-label',languageMenu.selectedOptions[0].text)
+languageMenu.onchange = ()=>{
+  try { localStorage.setItem('warrior.language',languageMenu.value) }
+  catch { return }
+  location.reload()
+}
