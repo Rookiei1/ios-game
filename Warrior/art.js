@@ -8,7 +8,7 @@ const pink = '#ff4d63'
 const lime = '#b7ff63'
 const ink = '#090e1b'
 const art = {}
-const ready = Promise.all(['city','arena','robot','infected','beast'].map(name=>{
+const ready = Promise.all(['city','robot','infected','beast'].map(name=>{
   const image = new Image()
   art[name] = image
   image.src = name+'.svg'
@@ -234,7 +234,7 @@ function drawPower(x,y,arrival) {
     ctx.strokeStyle = '#fff8ed'
     ctx.lineWidth = 17
     ctx.stroke()
-    box(0,0,640,360,'rgba(255,245,210,'+arrival*.65+')')
+    box(x-320,y-180,640,360,'rgba(255,245,210,'+arrival*.65+')')
   } else if (game.form==='demon' || game.form==='lucifer') {
     ctx.translate(x,y-27)
     for (const side of [-1,1]) {
@@ -257,24 +257,4 @@ function drawPower(x,y,arrival) {
     }
   }
   ctx.restore()
-}
-
-function finaleScene(t) {
-  const dawn = Math.min(1,t/4)
-  ctx.drawImage(art.city,0,0,640,360)
-  box(0,0,640,360,'#0e1c38a6')
-  glow(360,188,240,'#ff905355')
-  const x = 416+Math.max(0,t-2)*13
-  const y = 110-Math.max(0,t-2)*5
-  if (t>2) {
-    glow(x,y,10,'#73ffffb3')
-    box(x,y,3,1,'white')
-  }
-  const scale = 2.1-dawn*.93
-  robot(320-42*scale,286,scale*.82,1,yellow)
-  robot(320+42*scale,286,scale*.82,-1,'#ff9956')
-  robot(320,293,scale,1,cyan)
-  const border = Math.min(54,Math.max(0,(t-1)*24))
-  box(0,0,640,border,'#02030a')
-  box(0,360-border,640,border,'#02030a')
 }

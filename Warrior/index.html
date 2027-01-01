@@ -46,8 +46,7 @@ h1 { margin:0 0 .25em; color:#fff; font:900 min(8.3cqw,17cqh)/1 "Arial Black",sy
 #combo { transform-origin:left center }
 #combo.rapid { color:#ff9956; font-size:5cqh; text-shadow:0 0 10px #ff743f,0 2px #08091f }
 #combo.piercing { color:#fff5a3; font-size:6cqh; text-shadow:0 0 14px #ff912f,0 2px #08091f }
-#stage,#music { font:inherit; background:#121f34e8; color:#d9faff; border:1px solid #5d8c9c; border-radius:5px; padding:.5em .8em; min-height:40px }
-#stage { display:block; margin:0 0 .7em; max-width:100% }
+#music { font:inherit; background:#121f34e8; color:#d9faff; border:1px solid #5d8c9c; border-radius:5px; padding:.5em .8em; min-height:40px }
 #music,#language { position:absolute; right:max(5%,env(safe-area-inset-right)); top:max(5%,env(safe-area-inset-top)); font-size:clamp(12px,3.5cqh,20px) }
 #language { top:auto; bottom:max(5%,env(safe-area-inset-bottom)); max-width:32%; background:#101c2ee6; color:white; font-weight:bold; padding:.5em; border-radius:5px; border:1px solid #5d8c9c }
 #music { z-index:1 }
@@ -74,28 +73,16 @@ h1 { margin:0 0 .25em; color:#fff; font:900 min(8.3cqw,17cqh)/1 "Arial Black",sy
 #music[aria-pressed=false] { color:#bdc2cf; text-decoration:line-through }
 #menu:dir(rtl) #mission,#menu:dir(rtl) #hint { direction:rtl; text-align:left; letter-spacing:normal }
 #start:dir(rtl) { letter-spacing:normal }
-#menu:has(#stage:not([hidden])) h1 { font-size:min(7cqw,13cqh) }
-#menu:has(#stage:not([hidden])) #mission { margin-bottom:.65em }
-#menu:has(#stage:not([hidden])) #hint { margin-top:.65em }
 #pulse,#ascend { min-width:68px; line-height:1.05; font-size:clamp(10px,2.9cqh,19px) }
 #status { max-width:76%; left:12%; line-height:1.15 }
 #status.divine { font-size:min(7cqh,5.4cqw) }
 @media (max-height:380px) {
   #menu { font-size:12px }
   #start { padding:.5em 1.2em; letter-spacing:normal }
-  #stage { margin-bottom:.45em; min-height:34px }
   #hud { grid-template-columns:30% 41% 29% }
   #hud button { padding:0 .6em }
 }
 #status.divine { color:#fff; font-size:8cqh; font-weight:950; font-style:italic; text-shadow:0 3px #ff9526,0 0 18px #ffca18 }
-#finale { position:absolute; inset:0; display:grid; place-content:center; text-align:center; color:#fff6de; background:#06091b44; opacity:0; pointer-events:none }
-#finale strong { transform:translateY(-9cqh); max-width:90vw }
-#finale strong { font-size:clamp(24px,8cqh,82px); letter-spacing:.12em; font-weight:500; text-shadow:0 2px 5px #291539,0 0 24px #ffba6b }
-#finale strong:lang(zh) { font-size:12cqh; letter-spacing:.24em; text-indent:.24em }
-#finale strong:lang(ar),#finale strong:lang(ur),#finale strong:lang(he) { letter-spacing:normal }
-#finale strong:lang(ja) { letter-spacing:.08em }
-
-#replay { position:absolute; bottom:5%; right:6%; font-size:3.5cqh; background:transparent; border:0; pointer-events:auto }
 #stick { position:absolute; width:100px; height:100px; border-radius:50%; background:#15294099; border:2px solid #bceaff66; transform:translate(-50%,-50%); pointer-events:none }
 #knob { position:absolute; width:40px; height:40px; border-radius:50%; top:28px; left:28px; background:#7af9ffbb }
 #overlay { position:absolute; inset:0; background:#06091bc9; display:grid; place-content:center; text-align:center; font-size:clamp(14px,3.8cqh,24px) }
@@ -106,6 +93,44 @@ h2 { margin:0; font-size:2.3em; color:#ffdf55 }
   #rotate { position:absolute; inset:0; z-index:2; background:#0d1025; display:grid; place-content:center; text-align:center; gap:1em }
   #rotate strong { color:#ffda46; font-size:7vw }
 }
+#hud { grid-template-columns:1fr 1fr 1fr; font-size:clamp(11px,3.35cqh,22px); align-items:start }
+#hud > div:first-child { background:#0b1728dc; padding:.55em .85em; width:fit-content; border-radius:9px; box-shadow:0 2px 4px #07101f }
+#health { width:clamp(95px,19vw,210px); max-width:100%; height:.7em; border-radius:3px; border:1px solid #91dded }
+#wave { justify-self:center; background:#0b1728dc; padding:.38em 1.1em; border-radius:9px; font-size:1em; font-variant-numeric:tabular-nums }
+#weapon { color:#75ebff; font-size:.86em }
+#hud > div:last-child { display:flex; justify-content:flex-end; align-items:start; gap:.4em }
+#hud #gold { padding:.35em .7em; color:#ffe27b; background:#241a25e6; border:1px solid #c7914a; border-radius:9px; line-height:1.2; min-height:40px; font-size:1em }
+#hud #gold::after { content:' ▾'; color:#f9cc70 }
+#hud #pause { min-height:40px; padding-inline:.6em; border-radius:9px }
+#shop { padding:3cqh 6vw; gap:1.5cqh; grid-template-rows:auto auto 1fr auto; font-size:clamp(11px,3.5cqh,20px) }
+#shop header { gap:.55em; white-space:nowrap }
+#shopTitle { font-size:1.3em }
+#payment { color:#ff847b; font-size:1.15em }
+#shop nav { display:flex; gap:.5em }
+#shop nav button { flex:1; padding:.3em .5em; min-height:34px }
+#shop nav button[aria-pressed=true] { background:#29495c; color:#98f8ff; border-color:#65eeff }
+#stock { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:1.5cqh }
+#stock.weapons { grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)) }
+#patterns { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:.35em }
+#patterns button { padding:0; min-height:37px; color:var(--accent); border-color:#50617a }
+#patterns button[aria-pressed=true] { background:var(--accent); color:#0c1520; border-color:white }
+#shop.live { inset:auto max(5vw,env(safe-area-inset-right)) max(3cqh,env(safe-area-inset-bottom)) auto; width:67vw; height:76cqh; background:#0b152bea; border:1px solid #5a8da6; border-radius:13px; padding:1.8cqh 1.5vw; font-size:clamp(10px,3.2cqh,16px); gap:1.2cqh }
+#shop.live #closeShop { min-height:32px }
+#shop.live .item { gap:.15em; padding:.12em; border-radius:5px }
+#shop.live #patterns button { font-size:.9em; min-height:31px }
+#shop.live #stock { gap:.75cqh }
+#shop.live nav button { min-height:30px }
+#shop.live .item strong { font-size:1em }
+#shop.live .item span { font-size:.85em }
+#shop.live #shopTitle { font-size:1.1em }
+#rotate { z-index:4 }
+@media (max-width:700px) {
+  #hud { grid-template-columns:27% 34% 39% }
+  #hud #pause,#hud #gold { padding:0 .4em }
+  #shop.live { width:75vw }
+  #shop.live .item { font-size:10px }
+  #shop.live #patterns { gap:2px }
+}
 </style>
 </head>
 <body>
@@ -114,8 +139,7 @@ h2 { margin:0; font-size:2.3em; color:#ffdf55 }
 <section id="menu">
   <div id="subtitle">WE ARE</div>
   <h1>WARRIOR</h1>
-  <p id="mission">Defend Sector 7 with your squad.</p>
-  <select id="stage" hidden></select>
+  <p id="mission"></p>
   <button id="start">PLAY ▶</button>
   <div id="hint"></div>
 </section>
@@ -124,32 +148,33 @@ h2 { margin:0; font-size:2.3em; color:#ffdf55 }
 <select id="language"></select>
 <div id="hud" hidden>
   <div><span id="healthLabel"></span> <span id="hp"></span> / <span id="maxHp"></span><div id="health"><div id="bar"></div></div></div>
-  <div id="wave"><span id="round"></span><div id="kills"></div></div>
-  <div><button id="pause">Ⅱ Pause</button><span id="gold"></span></div>
+  <div id="wave"><span id="round"></span><div id="kills"></div><span id="weapon"></span></div>
+  <div><button id="pause">Ⅱ Pause</button><button id="gold"></button></div>
 </div>
 <div id="status" hidden></div>
 <div id="combo" hidden></div>
 <div id="stick" hidden><div id="knob"></div></div>
 <button id="ascend" hidden></button>
 <button id="pulse" hidden></button>
-<section id="finale" hidden>
-  <strong id="ending"></strong>
-  <button id="replay" hidden>Play again ▶</button>
-</section>
 <section id="overlay" hidden>
   <h2 id="result"></h2>
   <p id="stats"></p>
   <div><button id="again"></button> <button id="home">Main menu</button></div>
 </section>
 <section id="shop" hidden>
-  <header><h2 id="shopTitle"></h2><span>◉ <b id="wallet"></b></span><button id="closeShop"></button></header>
+  <header><h2 id="shopTitle"></h2><span>◉ <b id="wallet"></b> <b id="payment"></b></span><button id="closeShop"></button></header>
+  <nav><button id="squadTab"></button><button id="weaponTab"></button></nav>
   <div id="stock"></div>
+  <div id="patterns" hidden></div>
 </section>
 <div id="rotate"><strong>We Are Warrior</strong><span id="rotateLabel"></span></div>
 </main>
 <script src="locale.js"></script>
 <script src="art.js"></script>
+<script src="arsenal.js"></script>
 <script src="shop.js"></script>
+<script src="world.js"></script>
+<script src="creatures.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

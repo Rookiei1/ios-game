@@ -54,23 +54,23 @@ const shopStrings = {
 const [shopLabel,allyLabel,boltLabel,plasmaLabel,luciferLabel,demonLabel,stormLabel,atomLabel,
   equipLabel,equippedLabel,buyLabel,backLabel] = shopStrings[language==='fr-CA'?'fr':language==='es-MX'?'es':language].split('|')
 const currency = new Intl.NumberFormat(language)
+const arsenal = createArsenal()
 const items = [
   {id:'ally', name:allyLabel, color:'#64ecc5', mark:'＋', prices:[500,1500]},
-  {id:'rifle', name:'MK-1', color:'#68f2fa', mark:'➤', price:0, slot:'weapon'},
-  {id:'bolt', name:boltLabel, color:'#c084ff', mark:'ϟ', price:1200, slot:'weapon'},
-  {id:'plasma', name:plasmaLabel, color:'#57e7fe', mark:'✹', price:2500, slot:'weapon'},
+  ...arsenal,
   {id:'ascend', name:ascendLabel, color:'#ffda67', mark:'✦', price:0, slot:'power'},
   {id:'lucifer', name:luciferLabel, color:'#bb7dff', mark:'♜', price:3200, slot:'power'},
   {id:'demon', name:demonLabel, color:'#ff6c65', mark:'♨', price:4500, slot:'power'},
   {id:'storm', name:stormLabel, color:'#61f6ff', mark:'ϟ', price:6200, slot:'power'},
   {id:'atom', name:atomLabel, color:'#ffb65a', mark:'☢', price:9000, slot:'power'}
 ]
-const gear = {gold:0, allies:0, weapon:'rifle', power:'ascend', owned:['rifle','ascend']}
+const gear = {gold:0, allies:0, pattern:0, weapon:'rifle', power:'ascend', owned:['rifle','ascend']}
 try {
   const data = JSON.parse(localStorage.getItem('warrior.gear'))
   if (data) {
     if (Number.isSafeInteger(data.gold) && data.gold>=0) gear.gold = data.gold
     if ([1,2].includes(data.allies)) gear.allies = data.allies
+    if (Number.isInteger(data.pattern) && data.pattern>=0 && data.pattern<10) gear.pattern = data.pattern
     if (Array.isArray(data.owned)) {
       for (const item of items) {
         if (!item.price || !data.owned.includes(item.id)) continue
@@ -93,21 +93,46 @@ function buy(item) {
   gear.gold -= cost
   if (ally) {
     gear.allies++
-    if (mode==='paused') addAllies()
+    if (mode==='playing' || mode==='paused') addAllies()
   } else {
     if (!owned) gear.owned.push(item.id)
     gear[item.slot] = item.id
   }
   saveGear()
   sound('impact')
+  if (cost>0) showPayment(cost)
   renderShop()
+}
+
+let shopPage = 0
+let paymentTimer
+function showPayment(cost) {
+  ui('payment').textContent = '−'+currency.format(cost)
+  clearTimeout(paymentTimer)
+  paymentTimer = setTimeout(()=>{ ui('payment').textContent = '' },1500)
+}
+
+function refreshWallet() {
+  const balance = currency.format(gear.gold)
+  setText('wallet',balance)
+  setText('gold','◉ '+balance)
+  setText('shopButton',shopLabel+' · ◉ '+balance)
+  if (ui('shop').hidden) return
+  for (const card of ui('stock').children) {
+    const cost = Number(card.dataset.cost)
+    card.disabled = card.getAttribute('aria-pressed')==='true' || cost>gear.gold
+  }
 }
 
 function renderShop() {
   const grid = ui('stock')
   grid.replaceChildren()
-  ui('wallet').textContent = currency.format(gear.gold)
-  for (const item of items) {
+  const stock = shopPage===0 ? [items[0],...items.filter(i=>i.slot==='power')] : arsenal
+  grid.classList.toggle('weapons',shopPage===1)
+  ui('patterns').hidden = shopPage!==1
+  ui('squadTab').setAttribute('aria-pressed',String(shopPage===0))
+  ui('weaponTab').setAttribute('aria-pressed',String(shopPage===1))
+  for (const item of stock) {
     const ally = item.id==='ally'
     const owned = gear.owned.includes(item.id)
     const selected = ally ? gear.allies===item.prices.length : gear[item.slot]===item.id
@@ -115,8 +140,8 @@ function renderShop() {
     const card = document.createElement('button')
     card.className = 'item'
     card.dataset.item = item.id
+    card.dataset.cost = owned ? 0 : cost||0
     card.style.setProperty('--accent',item.color)
-    card.disabled = selected || (!owned && cost>gear.gold)
     card.setAttribute('aria-pressed',String(selected))
     const title = document.createElement('strong')
     title.textContent = item.mark+' '+item.name+(ally ? ' '+number.format(gear.allies)+' / '+number.format(2) : '')
@@ -126,22 +151,46 @@ function renderShop() {
     card.onclick = ()=>buy(item)
     grid.append(card)
   }
+  if (shopPage===1) {
+    const weapon = arsenal.find(w=>w.id===gear.weapon)
+    ui('patterns').replaceChildren()
+    for (const skill of weapon.skills) {
+      const button = document.createElement('button')
+      button.textContent = skill.icon+' '+number.format(skill.mode+1)
+      button.style.setProperty('--accent',weapon.color)
+      button.setAttribute('aria-label',skill.label)
+      button.setAttribute('aria-pressed',String(skill.mode===gear.pattern))
+      button.onclick = ()=>{
+        gear.pattern = skill.mode
+        saveGear()
+        renderShop()
+      }
+      ui('patterns').append(button)
+    }
+  }
+  refreshWallet()
 }
 
 function openShop() {
-  if (!['title','paused','lost'].includes(mode)) return
-  renderShop()
+  if (!ui('shop').hidden) return closeShop()
   ui('shop').hidden = false
-  ui('closeShop').focus()
+  ui('shop').classList.toggle('live',mode==='playing')
+  renderShop()
 }
 
 function closeShop() {
   ui('shop').hidden = true
-  ui('shopButton').focus()
+  ui('payment').textContent = ''
   if (mode==='paused') draw()
 }
 
 ui('shopTitle').textContent = shopLabel
+ui('squadTab').textContent = '✦ '+ascendLabel+' · ＋'
+ui('weaponTab').textContent = '➤ '+boltLabel+' · '+number.format(arsenal.length*10)
+ui('squadTab').onclick = ()=>{ shopPage = 0; renderShop() }
+ui('weaponTab').onclick = ()=>{ shopPage = 1; renderShop() }
 ui('shopButton').onclick = openShop
+ui('gold').onclick = openShop
+ui('gold').setAttribute('aria-label',shopLabel)
 ui('closeShop').textContent = backLabel
 ui('closeShop').onclick = closeShop

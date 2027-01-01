@@ -122,20 +122,17 @@ translations['fr-CA'] = translations.fr.replace('escouade','équipe')
 controls['fr-CA'] = controls.fr
 controls['es-MX'] = controls.es
 const language = getLanguage()
-const [stageLabel,musicLabel] = controls[language].split('|')
+const [,musicLabel] = controls[language].split('|')
 const [ending,mission,play,drag,keyboard,health,waveLabel,killsLabel,pauseLabel,resumeLabel,
   destroyed,replay,homeLabel,firstWave,secondWave,thirdWave,bossLabel,readyLabel,divineLabel,
   ascendLabel,pulseLabel,comboLabel,rotate] = translations[language].split('|')
 const number = new Intl.NumberFormat(language, {useGrouping:false})
 document.documentElement.lang = language
 document.documentElement.dir = ['ar','he','ur'].includes(language) ? 'rtl' : 'ltr'
-document.querySelector('#world').setAttribute('aria-label',mission)
-document.querySelector('#stage').setAttribute('aria-label',stageLabel)
-document.querySelector('#ending').textContent = ending
-document.querySelector('#mission').textContent = mission
+document.querySelector('#world').setAttribute('aria-label',secondWave)
+document.querySelector('#mission').textContent = '∞  ·  '+secondWave+'  ·  '+number.format(100)
 document.querySelector('#start').textContent = play+' ▶'
 document.querySelector('#pause').textContent = 'Ⅱ '+pauseLabel
-document.querySelector('#replay').textContent = replay+' ▶'
 document.querySelector('#home').textContent = homeLabel
 document.querySelector('#healthLabel').textContent = health
 document.querySelector('#rotateLabel').textContent = rotate

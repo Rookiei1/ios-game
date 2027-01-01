@@ -20,13 +20,14 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
             CODE_SIGNING_ALLOWED=NO build
           app="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Warrior.app"
-          for file in index.html locale.js art.js game.js shop.js arena.svg beast.svg city.svg infected.svg robot.svg; do
+          for file in index.html locale.js art.js game.js shop.js world.js creatures.js arsenal.js arena.svg beast.svg city.svg infected.svg robot.svg; do
             test -s "$app/$file"
           done
           for locale in *.lproj; do
             test -s "$app/$locale/InfoPlist.strings"
           done
           test ! -e "$app/Soundtrack/Warrior.mp3"
+          test ! -e "$app/Soundtrack/CyberBreach.mp3"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Warrior-simulator.zip"
       - uses: actions/upload-artifact@v4
         with:

@@ -1,28 +1,24 @@
 # We Are Warrior
 
-The zombies have breached Sector 7. Fight alongside two squadmates through six stages of three waves each. Clear a stage to unlock it on the title screen. Retry from the start of the current stage.
+Explore an endless world with your squad. The camera follows you in all directions. Every horde brings 100 monsters, including ten body types with ten attack patterns each. The radar marks enemies in red and treasure in gold.
 
 ## Play
 
-- Open `index.html` in a browser to play offline. Use the language picker on the title screen. Music plays on the title and victory screens. Combat uses effects only.
-- The authorized soundtrack is supplied privately at `Soundtrack/Warrior.mp3` for release builds.
-- For iPhone, open `Warrior.xcodeproj` in Xcode 15 or later. Select the Warrior scheme and an iPhone simulator running iOS 17 or later. For a physical device, select your team under Signing & Capabilities.
+- Open `index.html` in a browser to play offline. For iPhone, open `Warrior.xcodeproj` and run the Warrior scheme on iOS 17 or later.
+- Drag to move or use WASD or the arrow keys. Space triggers Pulse, E activates the equipped power, B opens the shop and Esc pauses or resumes.
+- Avoid blue lightning, orange ground cracks and green acid. The liquid lands in a damaging pool. Pulse clears nearby shots and pools.
+- Earn six kills to activate a power. Keep a combo alive with kills within 2.4 seconds. Eight kills accelerate squad fire, sixteen add piercing and every ten refresh Pulse.
+- Clear a horde to recover 20 HP and collect 1,500 coins. Chests contain coins, healing or an instant power charge. A chest opens once per run.
 
-## Controls
+## Shop
 
-- Drag anywhere on the battlefield to move. Tap Pulse to unleash a shockwave.
-- On a keyboard, use WASD or the arrow keys to move. Press Space for Pulse and Esc to pause or resume.
-- Earn six kills to charge Ascend. Tap ASCEND or press E to clear the battlefield, restore full HP and unleash five seconds of invincible squad fire.
-- Chain kills within 2.4 seconds to keep your combo going. Taking damage breaks the chain.
-- Eight consecutive kills speed up squad fire. At sixteen, bullets pierce one extra enemy. Every ten kills in a chain refresh Pulse.
-- Shoot orange-marked enemies to start chain explosions. Pulse can destroy purple projectiles. The last two stages have two beasts each, and the final pair can fire in eight directions.
-- Your squad fires automatically at nearby enemies. Pulse clears nearby zombies and interrupts the beast's charge. It recharges in 7 seconds.
-- Collect a green cross to restore 20 HP. Each new wave restores 15 HP.
-- Red arrows mark the beast's charge path. Dodge sideways or use Pulse at close range.
-- Move out of blue lightning circles and orange cracks before they fill. Burrowers emerge at the marked position. Pulse can interrupt a burrower before it surfaces.
-- Kills pay 100 coins, armored enemies and burrowers pay 220, and bosses pay 1,200. The combo adds up to 100 more per kill.
-- Open the shop on the title, pause or defeat screen. Recruit up to two extra teammates. Choose one weapon and one power. Coins and purchases are stored locally.
-- Violet Bolt chains between enemies. Plasma Cannon deals splash damage. Lucifer strikes across the arena, Demon burns nearby enemies, Storm calls repeated lightning and Atom Bomb delivers a single heavy blast. All powers use the same six-kill charge.
+Tap the gold counter while fighting. The shop stays live, and the balance reflects rewards and purchases immediately. Recruit two extra teammates or select a power. Buy a weapon once and use any of its ten firing patterns. Coins, purchases and the equipped loadout are saved locally.
+
+The 12 weapons combine with ten firing patterns for 120 skills. In order, the patterns are direct, paired, triple, piercing, radial, homing, returning, curved, explosive and fan fire.
+
+## Music
+
+The private release workflow adds `Soundtrack/Warrior.mp3` for the title and results screens and `Soundtrack/CyberBreach.mp3` for gameplay. The first and second hordes cue the stronger sections at 63.5 and 127.5 seconds. Clearing a horde cues a quieter segment. Low HP reduces the music level so hazards are audible.
 
 ## Internal TestFlight
 
