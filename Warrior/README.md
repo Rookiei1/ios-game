@@ -26,6 +26,9 @@ The zombies have breached Sector 7. Fight alongside two squadmates through six s
 
 ## Internal TestFlight
 
+Version 1.0 (3) was accepted by Apple and added to the Internal group.
+[Source revision](https://github.com/Rookiei1/ios-game/commit/7f49bf2f4819d3dea98d42065f5a0e713bdb7b38) · [Simulator build](https://github.com/Rookiei1/ios-game/actions/runs/53191974911) · [Signed release](https://github.com/Rookiei1/RebootWatch/actions/runs/53192299228)
+
 Version 1.0 (2) was accepted by Apple and added to the Internal group.
 [Source revision](https://github.com/Rookiei1/ios-game/commit/965c2bd7f499000e3b329efef239ae3ce33bb7c5) · [Simulator build](https://github.com/Rookiei1/ios-game/actions/runs/53181948911) · [Signed release](https://github.com/Rookiei1/RebootWatch/actions/runs/53182195616)
 
