@@ -26,6 +26,9 @@ The private release workflow adds `Soundtrack/Warrior.mp3` for the title and res
 
 ## Internal TestFlight
 
+Version 1.0 (5) was accepted by Apple and added to the Internal group.
+[Source revision](https://github.com/Rookiei1/ios-game/commit/7596c731e35b790c0c965e31b5c71fabcd0f7b5e) · [Simulator build](https://github.com/Rookiei1/ios-game/actions/runs/53229798886) · [Signed release](https://github.com/Rookiei1/RebootWatch/actions/runs/53230030241)
+
 Version 1.0 (4) was accepted by Apple and added to the Internal group.
 [Source revision](https://github.com/Rookiei1/ios-game/commit/61b1976f0324f2fcf85dc76e3d1fe99a31f79ac7) · [Simulator build](https://github.com/Rookiei1/ios-game/actions/runs/53199040702) · [Signed release](https://github.com/Rookiei1/RebootWatch/actions/runs/53199315060)
 
