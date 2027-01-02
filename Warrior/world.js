@@ -55,48 +55,80 @@ function collectTreasure() {
   })
 }
 
+// Draw an unbroken ground layer and blend biomes at world-space locations.
+// The scene is never assembled as a mosaic of unrelated screen-sized images.
+let terrain
+function terrainLayer(name,x,y) {
+  if (!terrain) {
+    terrain = document.createElement('canvas')
+    terrain.width = 800
+    terrain.height = 500
+  }
+  const layer = terrain.getContext('2d')
+  layer.setTransform(1,0,0,1,0,0)
+  layer.globalCompositeOperation = 'source-over'
+  layer.clearRect(0,0,800,500)
+  const stride = 950
+  for (let i=Math.floor(x/stride)-1;i<=Math.floor(x/stride)+1;i++) {
+    for (let j=Math.floor(y/stride)-1;j<=Math.floor(y/stride)+1;j++) {
+      if ((Math.abs(i+j)%2===0)!==(name==='forest')) continue
+      const cx = i*stride+worldHash(i,j,12)*310-x+400
+      const cy = j*stride+worldHash(i,j,13)*260-y+250
+      const radius = 570+worldHash(i,j,21)*100
+      const mask = layer.createRadialGradient(cx,cy,radius*.4,cx,cy,radius)
+      mask.addColorStop(0,'#ffffffff')
+      mask.addColorStop(.6,'#ffffff9c')
+      mask.addColorStop(1,'#ffffff00')
+      layer.fillStyle = mask
+      layer.fillRect(0,0,800,500)
+    }
+  }
+  layer.globalCompositeOperation = 'source-in'
+  layer.translate(400-x,250-y)
+  layer.fillStyle = layer.createPattern(groundTiles[name],'repeat')
+  layer.fillRect(x-400,y-250,800,500)
+  ctx.drawImage(terrain,x-400,y-250)
+}
+
 function drawWorld() {
-  visitTiles(358,(i,j)=>{
-    const x = i*tileSize
-    const y = j*tileSize
+  const {x,y} = game.player
+  ctx.fillStyle = ctx.createPattern(groundTiles.ground,'repeat')
+  ctx.fillRect(x-410,y-260,820,520)
+  terrainLayer('forest',x,y)
+  terrainLayer('ruins',x,y)
+  visitTiles(410,(i,j)=>{
+    const left = i*tileSize
+    const top = j*tileSize
     const palette = worlds[Math.floor(worldHash(Math.floor(i/3),Math.floor(j/3),8)*worlds.length)]
-    box(x,y,tileSize,tileSize,palette[0])
-    for (let u=0;u<6;u++) for (let v=0;v<6;v++) {
-      const xx = x+u*64
-      const yy = y+v*64
-      box(xx+1,yy+1,62,62,worldHash(i*6+u,j*6+v,20)>.65?palette[1]:palette[0])
-      box(xx,yy,64,1,'#09151d88')
-      box(xx,yy,1,64,'#09151d88')
-      if (worldHash(i*6+u,j*6+v,9)>.86) {
-        box(xx+7,yy+5,30,14,'#091621')
-        for (let k=0;k<5;k++) box(xx+9+k*6,yy+7,3,10,palette[2])
-      }
-      if (worldHash(i*6+u,j*6+v,11)>.89) {
-        box(xx+4,yy+42,32,2,palette[2])
-        box(xx+4,yy+46,22,1,palette[3])
-        glow(xx+12,yy+46,22,palette[3]+'36')
-      }
+    const light = worldHash(i,j,62)
+    if (light>.4) {
+      const lx = left+worldHash(i,j,18)*tileSize
+      const ly = top+worldHash(i,j,19)*tileSize
+      glow(lx,ly,225,palette[3]+'38')
+      if (light>.85) vfx(4,lx,ly,180,.28,game.time*.08)
     }
-    for (let k=0;k<tileSize;k+=48) {
-      box(x+k,y,26,3,palette[2])
-      box(x,y+k,3,26,palette[2])
-    }
+    const propId = 4+Math.floor(worldHash(i,j,17)*8)
+    const propX = left+80+worldHash(i,j,26)*200
+    const propY = top+90+worldHash(i,j,27)*205
     const chest = chestAt(i,j)
+    if (!chest || distance(chest,{x:propX,y:propY})>120) {
+      prop(propId,propX,propY,propId===5?138:propId===10?112:70)
+    }
     if (chest) drawChest(chest)
   })
+  const vignette = ctx.createRadialGradient(x,y,64,x,y,375)
+  vignette.addColorStop(0,'#03091000')
+  vignette.addColorStop(1,'#0207118c')
+  box(x-400,y-250,800,500,vignette)
 }
 
 function drawChest(chest) {
   const {x,y,type} = chest
   const color = [yellow,'#61ffa0','#de83ff'][type]
   glow(x,y-12,44+Math.sin(game.time*4)*5,color+'69')
-  box(x-17,y-23,34,23,ink)
-  box(x-15,y-20,30,17,'#743623')
-  box(x-15,y-20,30,7,color)
-  for (const dx of [-12,9]) box(x+dx,y-20,3,17,color)
-  box(x-5,y-14,10,8,ink)
-  box(x-3,y-13,6,6,color)
-  poly(color,x-5,y-31,x,y-41,x+5,y-31,x,y-26)
+  prop(type,x,y+5,46)
+  const height = y-46+Math.sin(game.time*3)*3
+  poly(color,x-4,height,x,height-6,x+4,height,x,height+6)
 }
 
 function drawRadar() {
@@ -129,6 +161,31 @@ function drawRadar() {
   ctx.restore()
 }
 
+// Roster order is independent of atlas order. Unlocks are local to this survival run.
+const encounters = [
+  84,86,85,87,88,95,93,89,94,90,91,92,
+  0,14,19,22,48,36,64,60,15,13,7,5,
+  12,16,20,21,23,17,18,65,67,68,69,70,
+  24,25,27,28,31,26,29,30,32,33,34,35,
+  37,38,39,40,41,42,43,44,45,46,47,3,
+  49,50,51,52,53,54,55,56,57,58,59,4,
+  61,62,63,66,71,1,2,6,8,9,10,11,
+  72,73,74,75,76,77,78,79,80,81,82,83
+]
+
+function unlockedCount() {
+  const elapsed = Math.floor(game.time/9)
+  const kills = Math.floor(game.kills/22)
+  return Math.min(encounters.length,3+elapsed+kills)
+}
+
+function nextCreature() {
+  const count = unlockedCount()
+  if (game.discovered<count) return encounters[game.discovered++]
+  const low = Math.max(0,count-18)
+  return encounters[low+Math.floor(Math.random()*(count-low))]
+}
+
 function updateSpawns(dt) {
   game.hordeIn = Math.max(0,game.hordeIn-dt)
   game.spawnDelay -= dt
@@ -142,17 +199,30 @@ function updateSpawns(dt) {
     sound('impact')
     tone(85,1,.18)
     const phase = Math.random()*Math.PI*2
+    const available = Math.min(15,unlockedCount())
+    const offset = unlockedCount()-available
     for (let i=0;i<100;i++) {
       const angle = phase+i*Math.PI*2/100
       const radius = 225+Math.floor(i%5)*36
-      spawnCreature((i+game.horde*17)%100,angle,radius,true)
+      spawnCreature(encounters[offset+i%available],angle,radius,true)
     }
     return
   }
   if (game.spawnDelay<=0 && game.enemies.length<120) {
     const count = game.time<15 ? 2 : 4
-    for (let i=0;i<count;i++) spawnCreature((game.spawnIndex++*17+1)%100,Math.random()*Math.PI*2,205+Math.random()*120,false)
+    for (let i=0;i<count;i++) spawnCreature(nextCreature(),Math.random()*Math.PI*2,205+Math.random()*120,false)
     game.spawnDelay = game.hordeLeft>0 ? 2.6 : 1.5
-    if (game.spawnIndex%40===0) spawnCreature(99,Math.random()*Math.PI*2,320,false,true)
+    if (game.time>=game.nextHunt && game.kills>=45) {
+      const boss = 96+game.hunts%4
+      game.hunts++
+      game.nextHunt = game.time+59
+      const angle = Math.atan2(-game.velocityY,-game.velocityX)
+      const leader = spawnCreature(boss,angle,285,false,true)
+      leader.pursuing = true
+      for (const offset of [-.28,.28]) {
+        const hunter = spawnCreature(nextCreature(),angle+offset,245)
+        hunter.pursuing = true
+      }
+    }
   }
 }

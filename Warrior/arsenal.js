@@ -39,6 +39,12 @@ function createArsenal() {
 
 }
 
+function muzzlePosition(bot) {
+  const size = 67*(bot===game.player?1.05:.85)
+  const moving = bot===game.player ? Math.hypot(game.velocityX,game.velocityY)>5 : Math.abs(bot.step)>.15
+  return {x:bot.x+bot.dir*size*(moving ? .42 : .35),y:bot.y+26-size*(moving ? .75 : .82)}
+}
+
 function fire(bot,dt) {
   bot.reload -= dt
   if (bot.reload>0) return
@@ -55,7 +61,8 @@ function fire(bot,dt) {
   }
   if (!target) return
   bot.dir = target.x>=bot.x ? 1 : -1
-  const angle = Math.atan2(target.y-bot.y,target.x-bot.x)
+  const muzzle = muzzlePosition(bot)
+  const angle = Math.atan2(target.y-muzzle.y,target.x-muzzle.x)
   const weapon = leader ? arsenal.find(w=>w.id===gear.weapon) : arsenal[0]
   const skill = weapon.skills[leader?gear.pattern:0]
   const rapid = game.combo>=8
@@ -63,7 +70,7 @@ function fire(bot,dt) {
   for (const [index,offset] of skill.angles.entries()) {
     const direction = angle+offset
     game.bullets.push({
-      x:bot.x,y:bot.y,vx:Math.cos(direction)*skill.speed,vy:Math.sin(direction)*skill.speed,
+      x:muzzle.x,y:muzzle.y,vx:Math.cos(direction)*skill.speed,vy:Math.sin(direction)*skill.speed,
       life:skill.returning?1.32:1,age:0,skill,weapon:weapon.id,
       damage:leader ? skill.damage+(boosted?4:0) : boosted?6:2,
       color:leader?skill.color:boosted?powerColor():bot.accent,
@@ -71,6 +78,8 @@ function fire(bot,dt) {
       side:index===0?-1:1,returned:false
     })
   }
+  bot.muzzle = .08
+  bot.firedFrom = muzzle
   bot.reload = (leader ? skill.delay : .3)*(boosted ? .55 : rapid ? .7 : 1)
   if (leader) tone(240+weapon.index*23,.08,.025)
 }
@@ -154,39 +163,39 @@ function weaponEffect(bullet,enemy) {
   }
 }
 
+const weaponEffects = {
+  rifle:9,bolt:3,plasma:10,ember:0,frost:2,nova:0,venom:5,quake:7,
+  echo:11,solar:10,void:11,comet:1
+}
+
 function drawProjectile(bullet) {
-  const {skill,color} = bullet
+  const {skill,color,weapon,vx,vy,x,y} = bullet
+  const angle = Math.atan2(vy,vx)
+  const length = 17+skill.mode*2
   ctx.save()
-  ctx.translate(bullet.x,bullet.y-24)
-  ctx.rotate(Math.atan2(bullet.vy,bullet.vx))
-  const length = 12+skill.mode*2
-  glow(0,0,12+skill.mode,color+'77')
-  poly(color,-length,0,0,-3,6,0,0,3)
-  box(-length*.6,-1,length*.6+4,2,'#ffffff')
-  for (let i=0;i<skill.mode%4;i++) {
-    box(-8-i*4,Math.sin(bullet.age*18+i)*6,3,2,color)
-  }
-  if (skill.returning || skill.homing || skill.splash) {
-    ctx.strokeStyle = color
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.arc(0,0,6+skill.mode*.5,bullet.age*14,bullet.age*14+Math.PI*1.4)
-    ctx.stroke()
-  }
+  ctx.translate(x,y-26)
+  ctx.rotate(angle)
+  const trace = ctx.createLinearGradient(-length,0,3,0)
+  trace.addColorStop(0,color+'00')
+  trace.addColorStop(.82,color)
+  trace.addColorStop(1,'#ffffff')
+  ctx.shadowColor = color
+  ctx.shadowBlur = 8
+  box(-length,-1.6,length+5,3.2,trace)
+  box(-length*.4,-.5,length*.4+5,1,'white')
   ctx.restore()
+  if (weapon!=='rifle') vfx(weaponEffects[weapon],x,y-26,16+skill.mode*2,.72,angle,.68)
+  if (skill.homing || skill.returning || skill.splash) vfx(10,x,y-26,28,.6,angle+bullet.age*9,.58)
 }
 
 function drawImpact(effect) {
   const {x,y,color,skill,life} = effect
-  const progress = 1-life/.25
-  ctx.save()
-  ctx.translate(x,y-16)
-  ctx.globalAlpha = 1-progress
-  ctx.rotate(progress*(skill.mode+1)*.3)
-  for (let i=0;i<skill.mode+3;i++) {
-    ctx.rotate(Math.PI*2/(skill.mode+3))
-    const r = 8+progress*(22+skill.mode*2)
-    poly(color,r-6,-2,r+7,0,r-6,2)
-  }
-  ctx.restore()
+  const t = 1-life/.25
+  const size = 28+skill.mode*3+25*t
+  const index = weaponEffects[skill.id.split('-')[0]]
+  vfx(index,x,y-24,size,1-t,t*skill.mode*.23)
+  vfx(9,x,y-24,size*1.2,1-t,t*2.4)
+  glow(x,y-24,size*.9,color+'55')
+  if (skill.splash) vfx(0,x,y-24,size*1.5,1-t)
+  if (skill.pierce) vfx(10,x,y-24,size*1.8,1-t,t,.6)
 }

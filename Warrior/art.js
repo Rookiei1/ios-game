@@ -8,12 +8,153 @@ const pink = '#ff4d63'
 const lime = '#b7ff63'
 const ink = '#090e1b'
 const art = {}
-const ready = Promise.all(['city','robot','infected','beast'].map(name=>{
+const sheets = ['east','pilgrimage','spirits','greek','north','novels','legends','wild','titans']
+const rows = [[362,709],[362,724],[360,721],[339,701],[356,714],[358,711],[360,721],[362,696],[584]]
+const frames = []
+const groundTiles = {}
+const ready = Promise.all([...sheets,'ground','cover','effects','props','forest','ruins','gate','player','wolf','spitter','demon','walker','crawler','dragon'].map(name=>{
   const image = new Image()
   art[name] = image
-  image.src = name+'.svg'
-  return image.decode()
-}))
+  return new Promise((resolve,reject)=>{
+    image.onload = resolve
+    image.onerror = ()=>reject(new Error(name))
+    image.src = 'Bestiary/'+name+'.png'
+  })
+})).then(()=>{
+  for (let id=0;id<100;id++) frames.push(creatureFrame(id))
+  for (const name of ['ground','forest','ruins']) groundTiles[name] = prepareGround(art[name])
+})
+
+// Each atlas cell maps to one complete character. Draw the original texture directly.
+function cell(name,index,cols=4,rows=3) {
+  const image = art[name]
+  const w = image.width/cols
+  const h = image.height/rows
+  const x = (index%cols)*w
+  const y = Math.floor(index/cols)*h
+  return {image,x,y,w,h}
+}
+
+function paint(frame,x,y,width,height) {
+  ctx.drawImage(frame.image,frame.x,frame.y,frame.w,frame.h,x,y,width,height)
+}
+
+function creatureFrame(id) {
+  const sheet = id<96 ? Math.floor(id/12) : 8
+  const image = art[sheets[sheet]]
+  const columns = sheet===8 ? 2 : 4
+  const slot = id<96 ? id%12 : id-96
+  const column = slot%columns
+  const row = Math.floor(slot/columns)
+  const lines = [0,...rows[sheet],image.height]
+  let left = column*image.width/columns
+  let right = (column+1)*image.width/columns
+  if (sheet===8) {
+    const division = row===0?626:681
+    left = column===0?0:division
+    right = column===0?division:image.width
+  }
+  const inset = 4
+  return {image,x:left+inset,y:lines[row]+inset,
+    w:right-left-2*inset,h:lines[row+1]-lines[row]-2*inset}
+}
+
+function spriteFor(id) {
+  return id===100 ? cell('gate',3,2,2) : frames[id]
+}
+
+function vfx(index,x,y,size,opacity=1,angle=0,stretch=1) {
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.globalAlpha *= Math.max(0,Math.min(1,opacity))
+  paint(cell('effects',index),-size/2,-size*stretch/2,size,size*stretch)
+  ctx.restore()
+}
+
+// Blend opposite edges once for a continuous road as the camera crosses tile boundaries.
+function prepareGround(src) {
+  const side = 768, edge = 84
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = side
+  const paint = tile.getContext('2d')
+  const scale = src.width/(side+edge)
+  paint.drawImage(src,0,0,side*scale,side*scale,0,0,side,side)
+  for (let i=0;i<edge;i++) {
+    paint.globalAlpha = (1-i/edge)**2
+    paint.drawImage(src,(side+i)*scale,0,scale,side*scale,i,0,1,side)
+  }
+  const strip = document.createElement('canvas')
+  strip.width = side
+  strip.height = edge
+  const blend = strip.getContext('2d')
+  blend.drawImage(src,0,side*scale,side*scale,edge*scale,0,0,side,edge)
+  for (let i=0;i<edge;i++) {
+    blend.globalAlpha = (1-i/edge)**2
+    blend.drawImage(src,(side+i)*scale,side*scale,scale,edge*scale,i,0,1,edge)
+  }
+  for (let i=0;i<edge;i++) {
+    paint.globalAlpha = (1-i/edge)**2
+    paint.drawImage(strip,0,i,side,1,0,i,side,1)
+  }
+  return tile
+}
+
+function prop(index,x,y,size) {
+  shadow(x,y,size*.45)
+  paint(cell('props',index),x-size*.5,y-size,size,size)
+}
+
+function cover() {
+  ctx.drawImage(art.cover,0,0,640,360)
+  const shade = ctx.createLinearGradient(0,0,390,0)
+  shade.addColorStop(0,'#020511dd')
+  shade.addColorStop(.65,'#02051188')
+  shade.addColorStop(1,'#02051100')
+  box(0,0,640,360,shade)
+}
+
+function robot(x,y,scale,dir,accent,step=0,flash=false,divine=false,unit) {
+  const size = 67*scale
+  const moving = unit===game.player ? Math.hypot(game.velocityX,game.velocityY)>5 : Math.abs(step)>.15
+  let phase = moving ? 4+Math.floor(game.time*12)%4 : 0
+  if (unit.muzzle>0 && !moving) phase = 2
+  else if (unit.reload>0 && !moving) phase = 1
+  if (unit===game.player && divine && game.divine>powerDuration-.55) phase = 9
+  if (unit.impact>0) phase = 8
+  if (unit===game.player && game.hp<=0) phase = game.defeatTime<.3?10:11
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(dir,1)
+  if (flash) ctx.filter = 'brightness(1.8)'
+  else if (divine) ctx.filter = 'sepia(.65) brightness(1.35)'
+  else if (accent!==cyan) ctx.filter = 'hue-rotate(185deg) brightness(.92)'
+  const recoil = unit.muzzle>0 ? 2.5*unit.muzzle/.08 : 0
+  paint(cell('player',phase),-size*.5-recoil,-size,size,size)
+  ctx.restore()
+  if (phase>=10) return
+  glow(x+dir*5,y-size*.84,11,accent+'67')
+  if (accent===cyan) glow(x+dir*4,y-size*.82,16,'#55dbff70')
+}
+
+function wings(x,y,t,color) {
+  ctx.save()
+  ctx.translate(x,y-35)
+  glow(0,0,87,color+'77')
+  for (const side of [-1,1]) {
+    ctx.save()
+    ctx.scale(side,1)
+    ctx.rotate(Math.sin(t*6)*.07)
+    for (let i=0;i<6;i++) {
+      const tip = 68-i*6
+      const height = -43+i*12
+      poly(color,5,7,24,-17,tip,height,tip-12,height+15,16,15)
+      poly('#fff9df',6,6,22,-10,tip,height,tip-24,height+17,12,10)
+    }
+    ctx.restore()
+  }
+  ctx.restore()
+}
 
 function fitCanvas() {
   const ratio = Math.min(3,window.devicePixelRatio || 1)
@@ -54,86 +195,6 @@ function shadow(x,y,r) {
   ctx.translate(x,y)
   ctx.scale(1,.27)
   glow(0,0,r,'#030814ee')
-  ctx.restore()
-}
-
-function robot(x,y,scale,dir,accent,step=0,flash=false,divine=false) {
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.scale(dir*scale,scale)
-  const color = divine ? yellow : accent
-  glow(0,-24,33,color+'29')
-  if (flash) ctx.filter = 'brightness(1.65)'
-  else if (divine) ctx.filter = 'sepia(.85) saturate(1.9) brightness(1.25)'
-  else if (accent!==cyan) ctx.filter = 'hue-rotate(218deg) saturate(1.45) brightness(.82)'
-  const image = art.robot
-  // The upper body and the legs move independently during a stride.
-  const stride = step*.8
-  ctx.drawImage(image,0,0,900,552,-20,-54+stride,50,30.67)
-  ctx.drawImage(image,0,552,900,408,-20,-23.33+stride,50,23.33-stride)
-  ctx.restore()
-}
-
-function zombie(x,y,scale,dir,step=0,flash=false) {
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.scale(scale*dir,scale)
-  ctx.rotate(step*.035)
-  if (flash) ctx.filter = 'brightness(1.9)'
-  ctx.drawImage(art.infected,-16,-46,39,46)
-  ctx.restore()
-}
-
-function monster(x,y,scale,dir,flash=false) {
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.scale(scale*dir,scale)
-  glow(0,-43,44,'#ff401638')
-  if (flash) ctx.filter = 'brightness(1.55)'
-  ctx.drawImage(art.beast,-42,-82,87,82)
-  ctx.restore()
-}
-
-function cover() {
-  ctx.drawImage(art.city,0,0,640,360)
-  shadow(517,311,120)
-  monster(553,307,2.85,-1)
-  zombie(614,330,2.05,-1)
-  shadow(358,317,63)
-  robot(352,308,2.58,1,yellow)
-  shadow(476,321,57)
-  robot(481,314,2.62,1,'#ff9956')
-  shadow(406,345,110)
-  robot(402,342,4.25,1,cyan)
-  const shade = ctx.createLinearGradient(0,0,409,0)
-  shade.addColorStop(0,'#050c19fa')
-  shade.addColorStop(.53,'#050e1de8')
-  shade.addColorStop(.85,'#09152767')
-  shade.addColorStop(1,'#090e1b00')
-  box(0,0,640,360,shade)
-}
-
-function wings(x,y,t,color) {
-  ctx.save()
-  ctx.translate(x,y-32)
-  glow(0,0,94,color+'66')
-  for (const side of [-1,1]) {
-    ctx.save()
-    ctx.scale(side,1)
-    ctx.rotate(Math.sin(t*7)*.08)
-    for (let i=0;i<7;i++) {
-      const tip = 78-i*6
-      const height = -45+i*10
-      poly(color,5,8,26,-18,tip,height,tip-12,height+15,16,15)
-      poly('#fffaca',6,6,22,-10,tip,height,tip-24,height+17,12,10)
-    }
-    ctx.restore()
-  }
-  ctx.beginPath()
-  ctx.ellipse(0,-29,14,4,0,0,Math.PI*2)
-  ctx.lineWidth = 1.8
-  ctx.strokeStyle = color
-  ctx.stroke()
   ctx.restore()
 }
 
@@ -186,40 +247,6 @@ function drawHazard(h) {
     }
     poly('#ffb576',-8,4,0,-9,8,4)
   }
-  ctx.restore()
-}
-
-function specialEnemy(enemy) {
-  const {x,y,dir,burrow,flash} = enemy
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.scale(dir,1)
-  const shell = flash>0?'#fff':burrow?'#9d4531':'#45658b'
-  const edge = burrow?'#ff955a':'#a8e6ff'
-  if (burrow) {
-    const step = Math.sin(game.time*18)*4
-    for (const side of [-1,1]) {
-      ctx.save()
-      ctx.scale(side,1)
-      poly(ink,0,-21,18,-30,31,-16+step,23,0,19,-13,6,-6)
-      poly(shell,2,-20,18,-27,26,-15+step,19,-18,6,-10)
-      poly(edge,7,-23,17,-34,17,-24)
-      ctx.restore()
-    }
-    poly(ink,-14,-12,-10,-30,0,-37,12,-26,14,-10,0,-2)
-    poly(shell,-10,-17,-7,-28,0,-31,8,-25,10,-13,0,-7)
-    poly('#fff5ae',-7,-18,9,-22,4,-16)
-  } else {
-    zombie(0,0,1.22,1,0,flash>0)
-    poly(ink,-20,-39,-10,-49,14,-46,23,-29,18,-9,-8,-7,-20,-19)
-    poly(shell,-18,-37,-9,-45,13,-41,19,-28,13,-13,-7,-11,-18,-22)
-    box(-13,-31,26,5,ink)
-    box(-8,-30,16,2,edge)
-    poly(edge,-12,-44,-18,-55,-5,-46)
-    poly(edge,10,-44,23,-53,18,-39)
-  }
-  box(-16,-60,32,4,ink)
-  box(-15,-59,30*enemy.hp/enemy.maxHp,2,edge)
   ctx.restore()
 }
 

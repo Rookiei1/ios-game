@@ -1,6 +1,6 @@
 # We Are Warrior
 
-Explore an endless world with your squad. The camera follows you in all directions. Every horde brings 100 monsters, including ten body types with ten attack patterns each. The radar marks enemies in red and treasure in gold.
+Explore an endless world with your squad. The camera follows you in all directions. Each horde brings 100 enemies from the currently unlocked roster. Enemies unlock as survival time and kills increase. A separate Rift Demon arrives through a gate after 35 seconds and 30 kills. The radar marks enemies in red and treasure in gold.
 
 ## Play
 
@@ -15,6 +15,10 @@ Explore an endless world with your squad. The camera follows you in all directio
 Tap the gold counter while fighting. The shop stays live, and the balance reflects rewards and purchases immediately. Recruit two extra teammates or select a power. Buy a weapon once and use any of its ten firing patterns. Coins, purchases and the equipped loadout are saved locally.
 
 The 12 weapons combine with ten firing patterns for 120 skills. In order, the patterns are direct, paired, triple, piercing, radial, homing, returning, curved, explosive and fan fire.
+
+## Creature animation
+
+The bestiary includes 100 creatures plus the Rift Demon, with 41 attack definitions and different pursuit patterns. The robot has twelve poses. Walkers, crawlers, spitters, Fenrir, the Azure Dragon and the Rift Demon have their own twelve-frame sequences. Other creatures use a deformable segmented 2D surface for locomotion, attack, recoil and collapse. Materials determine how a creature falls, fragments and fades. See [art notes](Bestiary/ART.md) for references and prompts.
 
 ## Music
 

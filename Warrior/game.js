@@ -132,7 +132,8 @@ function start() {
   }))
   game = {
     squad, player:squad[0], hp:100, immunity:0, cooldown:0, pulse:0,
-    spawnDelay:0, spawnIndex:0, kills:0, time:0, horde:0, hordeIn:18, hordeLeft:0,
+    spawnDelay:0, discovered:0, nextHunt:65, hunts:0, kills:0, time:0, horde:0, hordeIn:18, hordeLeft:0,
+    fallen:[],beams:[],flashes:[],portals:[],nextInvasion:35,velocityX:0,velocityY:0,snared:0,cameraX:0,cameraY:0,defeatTime:0,
     opened:new Set(), chests:0, treasure:null, pools:[], impacts:[], dirty:false,
     power:0, divine:0, combo:0, chain:0, shake:0, hitFlash:0, bossFall:0, comboFlash:0,
     enemies:[], bullets:[], sparks:[], kits:[], blasts:[], shots:[], notice:0, message:'',
@@ -193,8 +194,9 @@ function grantGold(source,amount) {
 function hit(enemy,damage) {
   if (enemy.hp<=0) return
   enemy.hp -= damage
-  enemy.flash = .08
+  enemy.flash = .14
   if (enemy.hp>0) return
+  collapse(enemy)
   game.kills++
   game.combo++
   const reward = (enemy.boss ? 1200 : enemy.burrow ? 220 : 100)+Math.min(100,game.combo*5)
@@ -222,13 +224,13 @@ function hit(enemy,damage) {
     }
   }
   if (enemy.boss) {
-    game.bossFall = .85
+    game.bossFall = .72
     game.lastStrike = {x:enemy.x,y:enemy.y-34}
     burst(enemy.x,enemy.y-34,yellow,90)
     tone(94,.8,.17)
     sound('impact')
   }
-  burst(enemy.x,enemy.y-16,enemy.boss?pink:lime,enemy.boss?65:14)
+  burst(enemy.x,enemy.y-16,enemy.boss?pink:yellow,enemy.boss?46:8)
   if (enemy.boss || game.kills%3===1) tone(enemy.boss ? 95 : 150,.18,.065)
   if (!enemy.boss && game.kills%6===0) game.kits.push({x:enemy.x,y:enemy.y})
 }
@@ -325,7 +327,7 @@ function updateHazards(dt) {
       arc({x:h.x,y:h.y-210},h,cyan)
       tone(145,.35,.12)
     } else {
-      const enemy = spawnCreature(24,0,0)
+      const enemy = spawnCreature(game.kills<12?86:88,0,0)
       Object.assign(enemy,{x:h.x,y:h.y,burrow:true,hp:6,maxHp:6,speed:65})
     }
   }
@@ -336,9 +338,11 @@ function ascend() {
   if (mode!=='playing' || game.power<powerNeeded) return
   game.power = 0
   sound('impact')
-  game.shots.length = game.pools.length = 0
+  game.shots.length = game.pools.length = game.beams.length = 0
   game.hazards.length = 0
   game.form = gear.power
+  const gateKind = {ascend:1,lucifer:2,demon:0}[game.form]
+  if (gateKind!==undefined) openPortal(gateKind,game.player.x,game.player.y)
   if (game.form==='atom') {
     game.blasts.push({x:game.player.x,y:game.player.y,life:.38,color:'#fff0be'})
     tone(60,1.1,.18)
@@ -393,9 +397,16 @@ function moveSquad(dt) {
   const dx = stick ? stick.dx : Number(right)-Number(left)
   const dy = stick ? stick.dy : Number(down)-Number(up)
   const length = Math.max(1,Math.hypot(dx,dy))
-  player.x += dx/length*164*dt
-  player.y += dy/length*164*dt
+  game.snared = Math.max(0,game.snared-dt)
+  const speed = game.snared>0?95:164
+  game.velocityX = dx/length*speed
+  game.velocityY = dy/length*speed
+  player.x += game.velocityX*dt
+  player.y += game.velocityY*dt
+  game.cameraX += (game.velocityX*.29-game.cameraX)*dt*4
+  game.cameraY += (game.velocityY*.22-game.cameraY)*dt*4
   player.step = dx || dy ? Math.sin(game.time*22)*1.6 : 0
+  player.impact = Math.max(0,(player.impact||0)-dt)
   for (let i=1;i<game.squad.length;i++) {
     const bot = game.squad[i]
     const x = player.x-(i>2?72:33)*player.dir
@@ -415,6 +426,7 @@ function moveSquad(dt) {
 function hurt(amount) {
   if (game.immunity>0) return
   game.hp = Math.max(0,game.hp-amount)
+  game.player.impact = .3
   game.immunity = .94
   game.shake = 6
   game.hitFlash = .22
@@ -445,10 +457,14 @@ function update(dt) {
   game.pulse -= dt
   game.notice -= dt
   updateSpawns(dt)
+  updatePortals(dt)
   moveSquad(dt)
   collectTreasure()
   updateHazards(dt)
-  for (const bot of game.squad) fire(bot,dt)
+  for (const bot of game.squad) {
+    bot.muzzle = Math.max(0,(bot.muzzle||0)-dt)
+    fire(bot,dt)
+  }
   for (const bullet of game.bullets) moveBullet(bullet,dt)
   game.bullets = game.bullets.filter(b=>b.life>0)
   game.enemies = game.enemies.filter(e=>e.hp>0 && (e.horde || distance(e,game.player)<640))
@@ -456,6 +472,10 @@ function update(dt) {
   game.enemies = game.enemies.filter(e=>e.hp>0)
   game.kits = game.kits.filter(k=>distance(k,game.player)<640)
   updateShots(dt)
+  for (const key of ['fallen','beams','flashes']) {
+    for (const effect of game[key]) effect.life -= dt
+    game[key] = game[key].filter(effect=>effect.life>0)
+  }
   for (const effect of game.impacts) effect.life -= dt
   game.impacts = game.impacts.filter(effect=>effect.life>0)
   for (const arc of game.arcs) arc.life -= dt
@@ -484,16 +504,99 @@ function setText(id,value) {
   if (element.textContent!==String(value)) element.textContent = value
 }
 
+function collapse(enemy) {
+  const material = enemy.material
+  const shatter = ['stone','metal','shell','ice','bone','wood'].includes(material)
+  const duration = enemy.boss ? 1.65 : shatter ? .84 : 1.06
+  const effect = materialEffects[material]
+  const body = {
+    x:enemy.x,y:enemy.y,id:enemy.id,dir:enemy.dir,material,effect,motion:enemy.motion,boss:enemy.boss,
+    size:enemy.size*(enemy.boss?1.25:.9),duration,life:duration,
+    shatter,fragments:[],airborne:enemy.motion==='fly',ghost:material==='ghost'
+  }
+  for (let i=0;i<(shatter?12:6);i++) {
+    const angle = Math.random()*Math.PI*2
+    const speed = 42+Math.random()*80
+    body.fragments.push({angle,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,spin:(Math.random()-.5)*6})
+  }
+  game.fallen.push(body)
+  if (game.fallen.length>32) game.fallen.shift()
+  if (enemy.boss) game.flashes.push({x:enemy.x,y:enemy.y-35,radius:120,effect:0,life:.48})
+}
+
+function drawCollapse(body) {
+  const {duration,life,x,y,size,dir,shatter,airborne,material,ghost,effect} = body
+  const t = 1-life/duration
+  const fall = Math.min(1,t*2.8)
+  const fade = Math.min(1,life*2.8)
+  const float = ghost ? -45*t : airborne ? -22*(1-fall) : 0
+  const sprite = spriteFor(body.id)
+  ctx.save()
+  ctx.translate(x-dir*fall*14,y+float)
+  ctx.scale(dir,1)
+  ctx.globalAlpha = fade*(shatter?Math.max(0,1-t*3.4):1)
+  if (!ghost && !handDrawnCycles[body.id]) {
+    ctx.rotate(-fall*.68)
+    ctx.scale(1+fall*.16,1-fall*.46)
+  } else ctx.scale(1+t*.25,1+t*.2)
+  paintPose(body,'fall',Math.min(.999,t*1.8),size)
+  ctx.restore()
+  if (shatter) {
+    const w = sprite.w/4, h = sprite.h/3
+    for (const [i,part] of body.fragments.entries()) {
+      const px = x+part.vx*t
+      const py = y-size*.48+part.vy*t-75*t*(1-t)+20*t*t
+      ctx.save()
+      ctx.translate(px,py)
+      ctx.rotate(part.spin*t)
+      ctx.globalAlpha = fade*Math.min(1,t*10)
+      ctx.drawImage(sprite.image,sprite.x+i%4*w,sprite.y+Math.floor(i/4)*h,w,h,-size/8,-size/6,size/4,size/3)
+      ctx.restore()
+    }
+  } else if (material==='fur' || material==='scale') {
+    vfx(6,x,y-9,size*.78,fade*.65,dir*.4,.53)
+  }
+  if (material==='metal' || material==='fire') vfx(0,x,y-size*.45,size*(.5+t),1-t)
+  if (material==='water') vfx(5,x,y-9,size*(.65+t),1-t,.65,.55)
+  if (material==='feather') vfx(8,x,y-size*.55-20*t,size*(.55+t),fade,dir*t)
+  if (ghost) vfx(11,x,y-size*.4-65*t,size*(1+t*.8),fade,t)
+  vfx(effect,x,y-size*.5,size*(.4+1.2*t),Math.max(0,1-1.4*t),dir*t*1.5)
+  if (t>.18) vfx(4,x,y-20-t*22,size*(.55+t),fade*.35,dir*t)
+}
+
+function renderCombatEffects() {
+  for (const effect of game.flashes) {
+    const t = 1-effect.life/.48
+    vfx(effect.effect,effect.x,effect.y,effect.radius*(.9+t*1.6),1-t,t*.65)
+  }
+  for (const beam of game.beams) {
+    const {x,y,end,effect} = beam
+    const angle = Math.atan2(end.y-y,end.x-x)
+    const length = distance(beam,end)
+    ctx.save()
+    ctx.translate(x,y-24)
+    ctx.rotate(angle)
+    ctx.globalAlpha = beam.life/.32
+    const color = effect===0?'#ff9b3b':effect===6?'#ed615b':'#8afdee'
+    ctx.shadowBlur = 14
+    ctx.shadowColor = color
+    box(0,-5,length,10,color)
+    box(0,-1.5,length,3,'#ffffff')
+    ctx.restore()
+    vfx(effect,end.x,end.y-24,70,beam.life/.32)
+  }
+}
+
 function draw() {
   const {x:heroX,y:heroY} = game.player
   const divine = game.divine>0
   const arrival = Math.max(0,game.divine-powerDuration+.8)/.8
   ctx.save()
-  ctx.translate(320-heroX,180-heroY)
+  ctx.translate(320-heroX-game.cameraX,180-heroY-game.cameraY)
   drawWorld()
   ctx.translate(Math.round((Math.random()-.5)*game.shake),Math.round((Math.random()-.5)*game.shake))
   if (divine) {
-    box(heroX-320,heroY-180,640,360,'#34192555')
+    box(heroX-400,heroY-260,800,520,'#34192555')
     glow(heroX,heroY,190,powerColor()+'66')
     drawPower(heroX,heroY,arrival)
     if (arrival>0) {
@@ -507,35 +610,48 @@ function draw() {
       ctx.stroke()
     }
   }
+  for (const gate of game.portals) drawPortal(gate)
   for (const hazard of game.hazards) drawHazard(hazard)
   drawPools()
-  for (const kit of game.kits) {
-    box(kit.x-7,kit.y-11,14,12,ink)
-    box(kit.x-5,kit.y-9,10,8,'#32da99')
-    box(kit.x-3,kit.y-6,6,2,'white')
-    box(kit.x-1,kit.y-8,2,6,'white')
-  }
+  for (const body of game.fallen) drawCollapse(body)
+  for (const enemy of game.enemies) drawWarning(enemy)
+  for (const kit of game.kits) prop(3,kit.x,kit.y,26)
   const units = [...game.squad,...game.enemies].sort((a,b)=>a.y-b.y)
   for (const unit of units) {
     const {x,y,dir} = unit
-    if (Math.abs(x-heroX)>365 || Math.abs(y-heroY)>235) continue
+    if (Math.abs(x-heroX)>415 || Math.abs(y-heroY)>270) continue
     shadow(x,y,unit.boss ? 46 : 23)
     if (unit.accent) {
       const leader = unit===game.player
       if (leader && divine) wings(x,y,game.time,powerColor())
       if (leader && !divine) {
         poly(cyan,x-5,y-65,x+5,y-65,x,y-59)
-        glow(x,y,19,'#16eff944')
+        glow(x,y,35,'#16eff960')
+        ctx.beginPath()
+        ctx.ellipse(x,y,22,7,0,0,Math.PI*2)
+        ctx.strokeStyle = '#77f8ff'
+        ctx.lineWidth = 1.5
+        ctx.stroke()
       }
       const flash = leader && game.immunity>0 && Math.floor(game.time*12)%2===0
-      robot(x,y,leader?1.05:.85,dir,unit.accent,unit.step,flash,divine)
-    } else if (unit.burrow) specialEnemy(unit)
-    else drawCreature(unit)
+      robot(x,y,leader?1.05:.85,dir,unit.accent,unit.step,flash,divine,unit)
+      if (unit.muzzle>0 && unit.firedFrom) vfx(10,unit.firedFrom.x,unit.firedFrom.y-26,30,unit.muzzle/.08)
+    } else {
+      const nearHero = distance(unit,game.player)<65 && unit.y>heroY
+      if (nearHero) ctx.globalAlpha = .58
+      drawCreature(unit)
+      ctx.globalAlpha = 1
+    }
   }
+  renderCombatEffects()
   for (const bullet of game.bullets) drawProjectile(bullet)
   for (const effect of game.impacts) drawImpact(effect)
   for (const arc of game.arcs) electricArc(arc.from.x,arc.from.y-20,arc.to.x,arc.to.y-20,arc.color)
-  for (const s of game.sparks) box(s.x,s.y,3,3,s.color)
+  for (const s of game.sparks) {
+    ctx.globalAlpha = Math.min(1,s.life*4)
+    box(s.x,s.y,1.4,2.4,s.color)
+  }
+  ctx.globalAlpha = 1
   for (const reward of game.rewards) {
     ctx.globalAlpha = Math.min(1,reward.life*4)
     ctx.font = 'bold 12px system-ui'
@@ -544,19 +660,7 @@ function draw() {
     ctx.fillText('+'+number.format(reward.amount),reward.x,reward.y-(.72-reward.life)*48)
   }
   ctx.globalAlpha = 1
-  for (const shot of game.shots) {
-    const color = shot.color
-    glow(shot.x,shot.y-12,15,color+'bb')
-    box(shot.x-4,shot.y-16,8,8,color)
-    if (shot.acid) {
-      for (let i=1;i<=5;i++) {
-        const x = shot.x-shot.vx*.026*i
-        const y = shot.y-shot.vy*.026*i-14
-        box(x-3,y-2,7-i,6-i,'#a5ff30')
-        box(x-2,y+4,3,3,'#8fff2c')
-      }
-    }
-  }
+  for (const shot of game.shots) drawShot(shot)
   for (const blast of game.blasts) {
     const radius = 90*(1-blast.life/.38)
     glow(blast.x,blast.y-14,radius+8,(blast.color||'#ff7924')+'88')
@@ -584,8 +688,16 @@ function draw() {
     ctx.stroke()
   }
   ctx.restore()
+  portalAtmosphere()
   drawRadar()
-  if (game.hitFlash>0) box(0,0,640,360,'#ff21573d')
+  if (game.hitFlash>0) {
+    const tint = ctx.createRadialGradient(320,180,70,320,180,355)
+    tint.addColorStop(0,'#ff2a2100')
+    tint.addColorStop(1,'#e3133b95')
+    ctx.globalAlpha = game.hitFlash/.22
+    box(0,0,640,360,tint)
+    ctx.globalAlpha = 1
+  }
   ui('combo').hidden = game.combo<2
   setText('combo',number.format(game.combo)+'× '+comboLabel)
   ui('combo').classList.toggle('rapid',game.combo>=8)
@@ -618,6 +730,11 @@ function frame(now) {
       remaining -= dt
     }
     if (mode!=='won') draw()
+  }
+  if (mode==='lost' && game.defeatTime<.65) {
+    game.defeatTime += Math.min(.1,(now-lastFrame)/1000)
+    lastFrame = now
+    draw()
   }
   requestAnimationFrame(frame)
 }
